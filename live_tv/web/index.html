@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI 24小时互动演播厅 · LIVE TV</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg-0: #060911;
+      --bg-1: #0c1220;
+      --bg-2: #121b2f;
+      --bg-3: #18243e;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --hairline-strong: rgba(255, 255, 255, 0.18);
+      --text-0: #f4f7ff;
+      --text-1: #b8c6e0;
+      --text-2: #7e90b3;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --live: #ef4444;
+      --ok: #22c55e;
+      --shadow-card: 0 1px 0 rgba(255,255,255,0.06) inset, 0 18px 48px rgba(0,0,0,0.45), 0 2px 10px rgba(0,0,0,0.28);
+      --shadow-float: 0 12px 32px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.14);
+      --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background:
+        radial-gradient(ellipse 80% 50% at 18% -10%, rgba(37, 99, 235, 0.22), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 88% 10%, rgba(14, 165, 233, 0.12), transparent 55%),
+        var(--bg-0);
+      color: var(--text-0);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 412px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Header */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 16px;
+      background: rgba(12, 18, 32, 0.8);
+      border: 1px solid transparent;
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #dc2626, #f97316);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      flex-shrink: 0;
+    }
+    .brand-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .brand-text h1 {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .brand-text p {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+      color: var(--text-1);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .meta-pill strong { color: var(--text-0); font-weight: 600; }
+    .live-green {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg-2);
+      border: 1px solid var(--hairline);
+      color: var(--text-0);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition-property: background-color, border-color, color, transform, opacity;
+      transition-duration: 150ms;
+      transition-timing-function: var(--ease-out);
+    }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .btn:not(:disabled):active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid #60a5fa;
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.28);
+    }
+    .btn-seg {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-1);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .btn-seg.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+    }
+    @media (hover: hover) {
+      .btn:not(:disabled):hover { background: var(--bg-3); border-color: var(--hairline-strong); }
+      .btn-primary:not(:disabled):hover { opacity: 0.94; }
+      .btn-seg:not(.active):hover { color: var(--text-0); background: rgba(255,255,255,0.06); border-color: transparent; }
+    }
+
+    /* TV Cinema Stage */
+    .stage-wrap {
+      background: var(--bg-1);
+      border: 1px solid transparent;
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow: var(--shadow-card);
+    }
+    .tv-screen {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px 12px 0 0;
+      overflow: hidden;
+      background: #03060c;
+      outline: 1px solid rgba(255, 255, 255, 0.08);
+      outline-offset: -1px;
+    }
+    video#tvVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #04070f;
+    }
+
+    /* Clean Corner-Only Video HUD (NEVER covers anchor face!) */
+    .tv-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 14px;
+      background: linear-gradient(to bottom, rgba(4, 8, 16, 0.52), transparent 85%);
+    }
+    .tv-badges { display: flex; align-items: center; gap: 6px; }
+    .tv-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(220, 38, 38, 0.92);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.42);
+    }
+    .tv-ch-pill {
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(6, 10, 20, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f1f5f9;
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+    .tv-clock {
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(6, 10, 20, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Inviting Center Audio Unlock Pill */
+    .unmute-cta {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(10, 16, 30, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow-float);
+      backdrop-filter: blur(14px);
+      transition-property: transform, background-color, opacity;
+      transition-duration: 180ms;
+      transition-timing-function: var(--ease-out);
+      z-index: 4;
+    }
+    .unmute-cta svg { width: 17px; height: 17px; }
+    .unmute-cta:active { transform: translateX(-50%) scale(0.96); }
+    @media (hover: hover) {
+      .unmute-cta:hover { background: rgba(37, 99, 235, 0.92); }
+    }
+    .unmute-cta.hidden { opacity: 0; pointer-events: none; }
+
+    /* Loading Overlay */
+    .boot-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      background: linear-gradient(155deg, rgba(6, 10, 20, 0.94), rgba(14, 24, 46, 0.92));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      transition-property: opacity;
+      transition-duration: 280ms;
+    }
+    .boot-overlay.hidden { opacity: 0; pointer-events: none; }
+    .boot-ring {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #60a5fa;
+    }
+
+    /* Broadcast Caption & Ticker Docked CLEANLY BELOW Video (100% Unobstructed Anchor Face on ALL Devices!) */
+    .broadcast-dock {
+      border-radius: 0 0 12px 12px;
+      overflow: hidden;
+      background: #070d1a;
+      border: 1px solid var(--hairline);
+      border-top: none;
+    }
+    .chyron {
+      display: flex;
+      align-items: stretch;
+      min-height: 44px;
+    }
+    .chyron-tag {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+    }
+    .chyron-tag.breaking {
+      background: linear-gradient(135deg, #dc2626, #f97316);
+    }
+    .chyron-line {
+      flex: 1;
+      padding: 9px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+    }
+    .ticker {
+      display: flex;
+      align-items: center;
+      height: 28px;
+      background: #040811;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .ticker-head {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      background: #0ea5e9;
+      color: #031222;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    .ticker-viewport { flex: 1; overflow: hidden; white-space: nowrap; }
+    .ticker-rail {
+      display: inline-block;
+      padding-left: 100%;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    /* Control Bar */
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 4px 2px;
+    }
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--hairline);
+    }
+
+    /* Right Interactive Column */
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel {
+      background: rgba(12, 18, 32, 0.88);
+      border: 1px solid transparent;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+    }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .panel-head h2 {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+    .speed-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .field-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .input, .textarea {
+      width: 100%;
+      background: rgba(6, 10, 20, 0.85);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 12px;
+      color: var(--text-0);
+      font-family: inherit;
+      font-size: 14px; /* >=14px prevents iOS Safari zoom bounce on focus */
+      transition-property: border-color;
+      transition-duration: 150ms;
+    }
+    .input { padding: 8px 12px; height: 38px; }
+    .textarea {
+      padding: 10px 12px;
+      min-height: 74px;
+      line-height: 1.48;
+      resize: vertical;
+      display: block;
+    }
+    .input::placeholder, .textarea::placeholder { color: var(--text-2); font-size: 13px; }
+    .input:focus, .textarea:focus { border-color: #60a5fa; outline: none; }
+
+    .vibe-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: 8px;
+      padding-bottom: 2px;
+    }
+    .vibe-row::-webkit-scrollbar { display: none; }
+    .vibe-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--hairline);
+      color: var(--text-1);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition-property: background-color, border-color, color, transform;
+      transition-duration: 140ms;
+    }
+    .vibe-pill:active { transform: scale(0.96); }
+    .vibe-pill.active {
+      background: var(--accent-soft);
+      border-color: rgba(96, 165, 250, 0.65);
+      color: #dbeafe;
+    }
+
+    .submit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+    }
+    .char-count {
+      font-size: 12px;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .form-feedback {
+      margin-top: 8px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      min-height: 16px;
+      color: var(--text-1);
+    }
+    .form-feedback.error { color: #fca5a5; }
+    .form-feedback.ok { color: #86efac; }
+
+    /* Personal Live Countdown Tracker */
+    .tracker {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.36);
+      display: none;
+    }
+    .tracker.show { display: block; }
+    .tracker.on-air {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+    .tracker-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tracker.on-air .tracker-top { color: #fca5a5; }
+    .tracker-quote { font-size: 13px; color: var(--text-0); line-height: 1.4; }
+
+    /* Quick 1-Click Fun Starters */
+    .starters {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid var(--hairline);
+    }
+    .starters-label {
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-bottom: 7px;
+      font-weight: 600;
+    }
+    .starter-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .starter-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--hairline);
+      color: var(--text-1);
+      font-size: 12.5px;
+      line-height: 1.38;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition-property: background-color, border-color, color, transform;
+      transition-duration: 140ms;
+    }
+    .starter-btn:active { transform: scale(0.98); }
+    @media (hover: hover) {
+      .starter-btn:hover {
+        background: rgba(59, 130, 246, 0.14);
+        border-color: rgba(96, 165, 250, 0.4);
+        color: var(--text-0);
+      }
+    }
+    .lang-chip {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-0);
+      flex-shrink: 0;
+    }
+
+    /* Program Feed */
+    .tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--hairline);
+      gap: 3px;
+    }
+    .tab-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--bg-3); color: var(--text-0); }
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 260px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .feed-card {
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(6, 10, 20, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: var(--text-1);
+    }
+    .feed-card.viewer {
+      background: rgba(220, 38, 38, 0.14);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--text-0);
+    }
+    .feed-card.prep {
+      background: rgba(59, 130, 246, 0.14);
+      border-color: rgba(96, 165, 250, 0.38);
+      color: var(--text-0);
+    }
+    .feed-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 3px;
+    }
+    .feed-badge { font-weight: 700; }
+    .feed-card.viewer .feed-badge { color: #fca5a5; }
+    .feed-card.prep .feed-badge { color: #93c5fd; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .brand-dot { animation: livePulse 1.3s ease-in-out infinite; }
+      .boot-ring { animation: spin 0.9s linear infinite; }
+      .ticker-rail { animation: marquee 42s linear infinite; }
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Mobile-First Optimization (iPhone / Android / X in-app browser) */
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 0 0 28px;
+        gap: 10px;
+      }
+      .header {
+        border-radius: 0;
+        padding: 8px 12px;
+        box-shadow: none;
+        border-bottom: 1px solid var(--hairline);
+      }
+      .brand-text p, .hide-mobile { display: none; }
+      .brand-text h1 { font-size: 14.5px; }
+      .meta-pill { padding: 4px 9px; font-size: 11.5px; }
+      .header .btn { padding: 5px 10px; font-size: 11.5px; }
+
+      /* Sticky edge-to-edge video + docked subtitle bar on phones so face stays 100% clear while typing! */
+      .stage-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        border-radius: 0;
+        padding: 0;
+        background: #060a14;
+        border-bottom: 1px solid var(--hairline);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      }
+      .tv-screen { border-radius: 0; outline: none; }
+      .tv-top { padding: 8px 10px; }
+      .tv-live-pill, .tv-ch-pill, .tv-clock { font-size: 10px; padding: 3px 7px; }
+      .unmute-cta { bottom: 10px; padding: 8px 15px; font-size: 12.5px; }
+
+      .broadcast-dock { border-radius: 0; border-left: none; border-right: none; }
+      .chyron { min-height: 36px; }
+      .chyron-tag { font-size: 11px; padding: 7px 10px; }
+      .chyron-line { font-size: 13px; padding: 7px 10px; line-height: 1.32; }
+      .ticker { height: 24px; }
+      .ticker-head { font-size: 9.5px; padding: 0 8px; }
+      .ticker-rail { font-size: 11px; }
+
+      /* Single clean horizontal scrollable control bar on phone */
+      .stage-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .stage-bar::-webkit-scrollbar { display: none; }
+      .bar-group { flex-shrink: 0; }
+      .segmented { flex-shrink: 0; }
+      .btn { padding: 6px 10px; font-size: 12px; }
+      .btn-seg { padding: 5px 9px; font-size: 12px; }
+
+      .side { padding: 0 12px; gap: 12px; }
+      .panel { border-radius: 16px; padding: 14px; }
+      .textarea { min-height: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark"><span class="brand-dot"></span>LIVE</div>
+        <div class="brand-text">
+          <h1>AI 互动演播厅</h1>
+          <p>中 · 日 · 英三语全天候实时直播，发一句话，约 10 秒主播当场开口为你播报</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div class="meta-pill"><span class="live-green"></span><strong id="viewerCount">1</strong> 人在线</div>
+        <div class="meta-pill hide-mobile">已播 <strong id="airedCount">0</strong> 条</div>
+        <button class="btn" id="btnShare" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span id="shareLabel">分享</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="tv-screen" id="tvScreen">
+        <video id="tvVideo" autoplay muted playsinline webkit-playsinline poster="/api/poster"></video>
+
+        <div class="boot-overlay" id="bootOverlay">
+          <div class="boot-ring"></div>
+          <div style="font-size:15px;font-weight:700;" id="bootTitle">正在接通直播演播室…</div>
+          <div style="font-size:12.5px;color:var(--text-2);max-width:340px;" id="bootSub">主播正在准备开场，几秒后自动切换直播画面</div>
+        </div>
+
+        <button class="unmute-cta hidden" id="unmuteCta" type="button" aria-label="开启演播室声音">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>点击开启演播室声音</span>
+        </button>
+
+        <div class="tv-top">
+          <div class="tv-badges">
+            <div class="tv-live-pill"><span class="brand-dot"></span>LIVE</div>
+            <div class="tv-ch-pill" id="channelBadge">三语轮播</div>
+          </div>
+          <div class="tv-clock" id="studioClock">--:--:--</div>
+        </div>
+      </div>
+
+      <!-- Subtitle & Ticker docked BELOW video so anchor face is 100% unobstructed on iPhone/Desktop -->
+      <div class="broadcast-dock">
+        <div class="chyron">
+          <div class="chyron-tag" id="chyronTag">实时播报</div>
+          <div class="chyron-line" id="chyronLine">欢迎来到 24 小时 AI 互动演播厅，直播信号已连接。</div>
+        </div>
+        <div class="ticker">
+          <div class="ticker-head">LIVE 24/7</div>
+          <div class="ticker-viewport">
+            <div class="ticker-rail" id="tickerRail">欢迎收看 24 小时 AI 互动演播厅 · 支持中文、日本語、English 实时点播上屏…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-bar">
+        <div class="bar-group">
+          <button class="btn" id="btnAudio" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span id="audioLabel">开启声音</span>
+          </button>
+          <button class="btn" id="btnSync" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
+            <span>最新</span>
+          </button>
+          <button class="btn" id="btnFullscreen" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span>全屏</span>
+          </button>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="切换主播形象">
+          <button class="btn btn-seg" data-anchor="burgundy" type="button">🍷 酒红主播</button>
+          <button class="btn btn-seg" data-anchor="ivory" type="button">🤍 奶白甜妹</button>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="切换直播语言频道">
+          <button class="btn btn-seg" data-mode="zh" type="button">🇨🇳 中文</button>
+          <button class="btn btn-seg" data-mode="ja" type="button">🇯🇵 日本語</button>
+          <button class="btn btn-seg" data-mode="en" type="button">🇺🇸 EN</button>
+          <button class="btn btn-seg" data-mode="trilingual" type="button">🌐 三语</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>让主播现场念你的话</h2>
+            <p class="panel-sub">支持中文、英文、日本語，提交后插队优先播报</p>
+          </div>
+          <span class="speed-badge">⚡ 约 8~10 秒上屏</span>
+        </div>
+
+        <div class="vibe-row" id="vibeRow">
+          <button class="vibe-pill active" data-vibe="观众点播" type="button">💌 观众点播</button>
+          <button class="vibe-pill" data-vibe="突发快讯" type="button">🚨 突发快讯</button>
+          <button class="vibe-pill" data-vibe="祝福点歌台" type="button">🎂 祝福整活</button>
+          <button class="vibe-pill" data-vibe="速報リクエスト" type="button">🇯🇵 日本語速報</button>
+        </div>
+
+        <div class="field-row">
+          <input class="input" id="nickInput" type="text" maxlength="12" placeholder="你的昵称（选填，会上电视字幕条）" />
+        </div>
+
+        <textarea class="textarea" id="lineInput" maxlength="120" placeholder="例如：紧急插播，今天准点下班，祝屏幕前的各位天天开心！"></textarea>
+
+        <div class="submit-row">
+          <span class="char-count"><span id="charCount">0</span> / 120</span>
+          <button class="btn btn-primary" id="btnSend" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>发送给主播播报</span>
+          </button>
+        </div>
+
+        <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
+
+        <div class="tracker" id="myTracker">
+          <div class="tracker-top">
+            <span id="trackerStage">正在排队…</span>
+            <span id="trackerEta"></span>
+          </div>
+          <div class="tracker-quote" id="trackerQuote"></div>
+        </div>
+
+        <div class="starters">
+          <div class="starters-label">点一句直接玩（中 · 日 · 英）</div>
+          <div class="starter-grid">
+            <button class="starter-btn" data-text="紧急插播，今天摸鱼合法，祝屏幕前的各位准点下班！" data-vibe="突发快讯" type="button">
+              <span class="lang-chip">中</span><span>紧急插播，今天摸鱼合法，祝屏幕前的各位准点下班！</span>
+            </button>
+            <button class="starter-btn" data-text="速報です！視聴者からのメッセージを生放送でお届けします。" data-vibe="速報リクエスト" type="button">
+              <span class="lang-chip">日</span><span>速報です！視聴者からのメッセージを生放送でお届けします。</span>
+            </button>
+            <button class="starter-btn" data-text="Breaking news: I just took over this live AI news studio!" data-vibe="突发快讯" type="button">
+              <span class="lang-chip">EN</span><span>Breaking news: I just took over this live AI news studio!</span>
+            </button>
+            <button class="starter-btn" data-text="祝屏幕前的每一位朋友今天发大财、所有愿望统统实现！" data-vibe="祝福点歌台" type="button">
+              <span class="lang-chip">祝</span><span>祝屏幕前的每一位朋友今天发大财、所有愿望统统实现！</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head" style="align-items:center;margin-bottom:10px;">
+          <h2 style="font-size:15px;">节目单与点播墙</h2>
+          <div class="tabs">
+            <button class="tab-btn active" id="tabUpcoming" type="button">即将播报</button>
+            <button class="tab-btn" id="tabRecent" type="button">刚刚播过</button>
+          </div>
+        </div>
+        <div class="feed-list" id="feedList"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    const video = document.getElementById("tvVideo");
+    const tvScreen = document.getElementById("tvScreen");
+    const bootOverlay = document.getElementById("bootOverlay");
+    const unmuteCta = document.getElementById("unmuteCta");
+    const audioLabel = document.getElementById("audioLabel");
+    const lineInput = document.getElementById("lineInput");
+    const nickInput = document.getElementById("nickInput");
+    const charCount = document.getElementById("charCount");
+    const formFeedback = document.getElementById("formFeedback");
+    const btnSend = document.getElementById("btnSend");
+
+    const viewerId = (() => {
+      try {
+        let id = sessionStorage.getItem("ai_tv_vid");
+        if (!id) {
+          id = "v_" + Math.random().toString(36).slice(2, 10);
+          sessionStorage.setItem("ai_tv_vid", id);
+        }
+        return id;
+      } catch {
+        return "v_" + Math.random().toString(36).slice(2, 10);
+      }
+    })();
+
+    let hls = null;
+    let streamAttached = false;
+    let activeVibe = "观众点播";
+    let activeTab = "upcoming";
+    let lastTicker = "";
+    let lastStatus = null;
+    let trackedSubmission = null;
+    let lastVideoTime = -1;
+    let stallTicks = 0;
+
+    const MODE_NAMES = {
+      zh: "中文频道",
+      ja: "日本語",
+      en: "English",
+      trilingual: "三语轮播",
+    };
+    const LANG_BADGE = { zh: "中", ja: "日", en: "EN" };
+
+    function tickClock() {
+      document.getElementById("studioClock").textContent = new Date().toTimeString().slice(0, 8);
+      // Also refresh 1-second live countdown if user has an active submission
+      if (trackedSubmission) updateTracker(lastStatus);
+    }
+    setInterval(tickClock, 1000);
+    tickClock();
+
+    function updateAudioUI() {
+      const muted = video.muted;
+      audioLabel.textContent = muted ? "开启声音" : "静音";
+      if (streamAttached && muted) {
+        unmuteCta.classList.remove("hidden");
+      } else {
+        unmuteCta.classList.add("hidden");
+      }
+    }
+
+    function enableAudio() {
+      video.muted = false;
+      video.volume = 1.0;
+      video.play().catch(() => {});
+      updateAudioUI();
+    }
+
+    unmuteCta.addEventListener("click", enableAudio);
+    document.getElementById("btnAudio").addEventListener("click", () => {
+      video.muted = !video.muted;
+      if (!video.muted) video.play().catch(() => {});
+      updateAudioUI();
+    });
+
+    function jumpToLive() {
+      if (hls && hls.liveSyncPosition) {
+        video.currentTime = hls.liveSyncPosition;
+        video.play().catch(() => {});
+      } else if (video.seekable && video.seekable.length > 0) {
+        video.currentTime = Math.max(0, video.seekable.end(video.seekable.length - 1) - 1.5);
+        video.play().catch(() => {});
+      }
+    }
+    document.getElementById("btnSync").addEventListener("click", jumpToLive);
+
+    document.getElementById("btnFullscreen").addEventListener("click", () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (tvScreen.requestFullscreen) {
+        tvScreen.requestFullscreen().catch(() => {});
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+      }
+    });
+
+    document.getElementById("btnShare").addEventListener("click", async () => {
+      const lbl = document.getElementById("shareLabel");
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        lbl.textContent = "已复制";
+      } catch {
+        lbl.textContent = "请复制网址";
+      }
+      setTimeout(() => { lbl.textContent = "分享"; }, 2000);
+    });
+
+    function attachStream() {
+      if (streamAttached) return;
+      streamAttached = true;
+      const src = "/hls/live.m3u8";
+      // Prefer hls.js on Desktop/Android; native AVPlayer on iOS Safari
+      const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+      if (!isIOS && window.Hls && Hls.isSupported()) {
+        hls = new Hls({
+          lowLatencyMode: false,
+          liveSyncDurationCount: 1.3,
+          liveMaxLatencyDurationCount: 3.5,
+          maxLiveSyncPlaybackRate: 1.15,
+          maxBufferLength: 10,
+          backBufferLength: 6,
+          enableWorker: true,
+        });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          bootOverlay.classList.add("hidden");
+          video.play().catch(() => {});
+          updateAudioUI();
+        });
+        hls.on(Hls.Events.ERROR, (_ev, data) => {
+          if (data.fatal) {
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+            else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+          }
+        });
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = src;
+        video.addEventListener("loadedmetadata", () => {
+          bootOverlay.classList.add("hidden");
+          video.play().catch(() => {});
+          updateAudioUI();
+        }, { once: true });
+        setTimeout(() => {
+          bootOverlay.classList.add("hidden");
+          video.play().catch(() => {});
+          updateAudioUI();
+        }, 1200);
+      }
+    }
+
+    // Gentle iOS/mobile playback watchdog: recover automatically if native player stalls > 8s
+    setInterval(() => {
+      if (!streamAttached || video.paused) return;
+      if (video.currentTime === lastVideoTime) {
+        stallTicks += 1;
+        if (stallTicks >= 4) {
+          stallTicks = 0;
+          if (hls) {
+            jumpToLive();
+          } else {
+            video.src = `/hls/live.m3u8?_r=${Date.now()}`;
+            video.play().catch(() => {});
+          }
+        }
+      } else {
+        lastVideoTime = video.currentTime;
+        stallTicks = 0;
+      }
+    }, 2000);
+
+    for (const pill of document.querySelectorAll(".vibe-pill")) {
+      pill.addEventListener("click", () => {
+        activeVibe = pill.dataset.vibe;
+        for (const p of document.querySelectorAll(".vibe-pill")) {
+          p.classList.toggle("active", p === pill);
+        }
+      });
+    }
+
+    for (const btn of document.querySelectorAll("[data-anchor]")) {
+      btn.addEventListener("click", async () => {
+        const anchor = btn.dataset.anchor;
+        try {
+          await fetch("/api/anchor", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ anchor }),
+          });
+          pollStatus();
+        } catch {}
+      });
+    }
+
+    for (const btn of document.querySelectorAll("[data-mode]")) {
+      btn.addEventListener("click", async () => {
+        const mode = btn.dataset.mode;
+        try {
+          await fetch("/api/mode", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mode }),
+          });
+          pollStatus();
+        } catch {}
+      });
+    }
+
+    document.getElementById("tabUpcoming").addEventListener("click", () => {
+      activeTab = "upcoming";
+      document.getElementById("tabUpcoming").classList.add("active");
+      document.getElementById("tabRecent").classList.remove("active");
+      if (lastStatus) renderFeed(lastStatus);
+    });
+    document.getElementById("tabRecent").addEventListener("click", () => {
+      activeTab = "recent";
+      document.getElementById("tabRecent").classList.add("active");
+      document.getElementById("tabUpcoming").classList.remove("active");
+      if (lastStatus) renderFeed(lastStatus);
+    });
+
+    lineInput.addEventListener("input", () => {
+      charCount.textContent = String(lineInput.value.length);
+    });
+    lineInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        submitLine(lineInput.value);
+      }
+    });
+
+    async function submitLine(rawText, overrideVibe = null) {
+      const text = (rawText || "").trim();
+      if (!text) {
+        formFeedback.className = "form-feedback error";
+        formFeedback.textContent = "先输入一句话，再发送给主播播报。";
+        lineInput.focus();
+        return;
+      }
+      const nick = (nickInput.value || "").trim();
+      const vibe = overrideVibe || activeVibe;
+      const category = nick ? `${vibe} · ${nick}` : vibe;
+
+      btnSend.disabled = true;
+      formFeedback.className = "form-feedback";
+      formFeedback.textContent = "正在递给主播插队播报…";
+      try {
+        const r = await fetch("/api/inject", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, lang: "auto", category }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "发送失败，请稍后重试");
+
+        formFeedback.className = "form-feedback ok";
+        formFeedback.textContent = `已插队！预计约 ${d.eta_seconds} 秒后主播开口播报。`;
+        lineInput.value = "";
+        charCount.textContent = "0";
+
+        // Immediate visual echo on the bottom ticker so response feels instant!
+        const rail = document.getElementById("tickerRail");
+        const echo = `⚡【${category}】${text}     ●     `;
+        rail.textContent = echo + rail.textContent;
+
+        trackedSubmission = {
+          lines: (d.segments || []).map((s) => s.line),
+          sentAt: Date.now(),
+          eta: d.eta_seconds || 10,
+          airedAt: null,
+        };
+        updateTracker(lastStatus);
+        pollStatus();
+      } catch (err) {
+        formFeedback.className = "form-feedback error";
+        formFeedback.textContent = err.message || "发送失败，请检查网络连接后重试。";
+      } finally {
+        btnSend.disabled = false;
+      }
+    }
+
+    btnSend.addEventListener("click", () => submitLine(lineInput.value));
+
+    for (const st of document.querySelectorAll(".starter-btn")) {
+      st.addEventListener("click", () => {
+        const txt = st.dataset.text;
+        const vb = st.dataset.vibe;
+        if (vb) {
+          activeVibe = vb;
+          for (const p of document.querySelectorAll(".vibe-pill")) {
+            p.classList.toggle("active", p.dataset.vibe === vb);
+          }
+        }
+        lineInput.value = txt;
+        charCount.textContent = String(txt.length);
+        submitLine(txt, vb);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[m]));
+    }
+
+    function updateTracker(d) {
+      const box = document.getElementById("myTracker");
+      const stage = document.getElementById("trackerStage");
+      const eta = document.getElementById("trackerEta");
+      const quote = document.getElementById("trackerQuote");
+      if (!trackedSubmission || !trackedSubmission.lines.length) {
+        box.classList.remove("show", "on-air");
+        return;
+      }
+      const lines = trackedSubmission.lines;
+      quote.textContent = lines.join(" ");
+      box.classList.add("show");
+
+      const elapsed = Math.floor((Date.now() - trackedSubmission.sentAt) / 1000);
+      const rem = Math.max(1, trackedSubmission.eta - elapsed);
+
+      if (!d) {
+        stage.textContent = "① 已收到点播，正在插队";
+        eta.textContent = `倒计时 ${rem}s`;
+        return;
+      }
+
+      const onAirLine = d.on_air ? d.on_air.line : "";
+      const prepLine = d.preparing ? d.preparing.line : "";
+      const inUpcoming = (d.upcoming || []).some((u) => lines.includes(u.line));
+      const inRecent = (d.recent || []).some((r) => lines.includes(r.line));
+
+      if (lines.includes(onAirLine)) {
+        trackedSubmission.airedAt = Date.now();
+        box.classList.add("on-air");
+        stage.textContent = "🔴 正在直播播报你的台词！";
+        eta.textContent = video.muted ? "快点开声音" : "ON AIR";
+      } else if (trackedSubmission.airedAt && Date.now() - trackedSubmission.airedAt > 7000) {
+        box.classList.remove("on-air");
+        stage.textContent = "✨ 你的点播刚刚已播报完成";
+        eta.textContent = "欢迎再发一句";
+      } else if (lines.includes(prepLine)) {
+        box.classList.remove("on-air");
+        stage.textContent = "② 主播正在开口录制你的画面…";
+        eta.textContent = `约 ${Math.min(rem, 6)}s`;
+      } else if (inRecent) {
+        box.classList.remove("on-air");
+        stage.textContent = "③ 画面即将切入，记得开声音！";
+        eta.textContent = "约 2~3s";
+      } else if (inUpcoming) {
+        box.classList.remove("on-air");
+        stage.textContent = "① 已插队，等待主播念完当前句";
+        eta.textContent = `约 ${rem}s`;
+      } else {
+        box.classList.remove("on-air");
+        stage.textContent = "③ 马上轮到你的台词…";
+        eta.textContent = `约 ${Math.min(rem, 4)}s`;
+      }
+    }
+
+    function renderFeed(d) {
+      const el = document.getElementById("feedList");
+      if (activeTab === "upcoming") {
+        const cards = [];
+        if (d.preparing) {
+          const p = d.preparing;
+          cards.push(`
+            <div class="feed-card prep">
+              <div class="feed-meta">
+                <span class="feed-badge">🎙️ 主播正在准备 · ${escapeHtml(p.category)}</span>
+                <span class="lang-chip">${LANG_BADGE[p.lang] || "中"}</span>
+              </div>
+              <div>${escapeHtml(p.line)}</div>
+            </div>
+          `);
+        }
+        for (const it of (d.upcoming || []).slice(0, 8)) {
+          cards.push(`
+            <div class="feed-card ${it.breaking ? "viewer" : ""}">
+              <div class="feed-meta">
+                <span class="feed-badge">${it.breaking ? "⚡ " : ""}${escapeHtml(it.category)}</span>
+                <span class="lang-chip">${LANG_BADGE[it.lang] || "中"}</span>
+              </div>
+              <div>${escapeHtml(it.line)}</div>
+            </div>
+          `);
+        }
+        el.innerHTML = cards.join("") || `<div class="feed-card">正在更新下一时段节目单…</div>`;
+      } else {
+        const list = (d.recent || []).slice(0, 10);
+        el.innerHTML = list.map((it) => `
+          <div class="feed-card ${it.breaking ? "viewer" : ""}">
+            <div class="feed-meta">
+              <span class="feed-badge">${it.breaking ? "⚡ " : ""}${escapeHtml(it.category)} · ${escapeHtml(it.ts)}</span>
+              <span class="lang-chip">${LANG_BADGE[it.lang] || "中"}</span>
+            </div>
+            <div>${escapeHtml(it.line)}</div>
+          </div>
+        `).join("") || `<div class="feed-card">开播后将在这里展示已播报的精彩内容。</div>`;
+      }
+    }
+
+    async function pollStatus() {
+      try {
+        const r = await fetch(`/api/status?vid=${encodeURIComponent(viewerId)}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        lastStatus = d;
+
+        document.getElementById("viewerCount").textContent = String(d.viewers || 1);
+        document.getElementById("airedCount").textContent = String(d.total_aired || 0);
+        document.getElementById("channelBadge").textContent = MODE_NAMES[d.mode] || "三语轮播";
+
+        for (const btn of document.querySelectorAll("[data-mode]")) {
+          btn.classList.toggle("active", btn.dataset.mode === d.mode);
+        }
+        for (const btn of document.querySelectorAll("[data-anchor]")) {
+          btn.classList.toggle("active", btn.dataset.anchor === (d.anchor || "burgundy"));
+        }
+
+        if (d.live) {
+          attachStream();
+        } else {
+          document.getElementById("bootTitle").textContent = "主播正在进入演播室…";
+          document.getElementById("bootSub").textContent =
+            d.ready_clips > 0
+              ? `开场节目已准备 ${d.ready_clips}/2，马上自动开播`
+              : "正在加载最新一轮节目单，请稍候片刻";
+        }
+
+        if (d.on_air) {
+          const tagEl = document.getElementById("chyronTag");
+          tagEl.textContent = d.on_air.breaking ? `⚡ ${d.on_air.category}` : d.on_air.category;
+          tagEl.classList.toggle("breaking", !!d.on_air.breaking);
+          document.getElementById("chyronLine").textContent = d.on_air.line;
+        }
+
+        const tStr = (d.ticker || []).join("     ●     ");
+        if (tStr && tStr !== lastTicker) {
+          lastTicker = tStr;
+          document.getElementById("tickerRail").textContent = `${tStr}     ●     ${tStr}`;
+        }
+
+        updateTracker(d);
+        renderFeed(d);
+      } catch {}
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 1800);
+  </script>
+</body>
+</html>
