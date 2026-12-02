@@ -124,6 +124,12 @@ subprocess.run("pkill -f 'uvicorn server:app' || true", shell=True)
 time.sleep(1.5)
 
 base = Path("/content/pi_h3_live")
+named_cf = subprocess.run(
+    "pgrep -f 'cloudflared.*--token'", shell=True, capture_output=True, text=True
+)
+use_named = named_cf.returncode == 0 and bool(named_cf.stdout.strip())
+port = os.getenv("PI_H3_PORT", "8188" if use_named else "8765")
+
 env = os.environ.copy()
 env["PYTHONUNBUFFERED"] = "1"
 env["PI_H3_LIVE_DIR"] = str(base)
@@ -132,7 +138,7 @@ env["PI_H3_MODE"] = "all"
 
 with open(base / "server.log", "w", encoding="utf-8") as fp:
     p_srv = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"],
+        [sys.executable, "-m", "uvicorn", "server:app", "--host", "0.0.0.0", "--port", port, "--log-level", "warning"],
         cwd=str(base),
         env=env,
         stdout=fp,
@@ -140,57 +146,66 @@ with open(base / "server.log", "w", encoding="utf-8") as fp:
         start_new_session=True,
     )
 
-cf_alive = subprocess.run(
-    "pgrep -f 'cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8765'",
-    shell=True,
-    capture_output=True,
-    text=True,
-)
-if cf_alive.returncode == 0 and cf_alive.stdout.strip():
-    cf_pid = int(cf_alive.stdout.strip().splitlines()[0])
-    print(f"REUSING EXISTING CLOUDFLARED PID={cf_pid}", flush=True)
+if use_named:
+    cf_pid = int(named_cf.stdout.strip().splitlines()[0])
+    print(f"REUSING ACTIVE NAMED CLOUDFLARED PID={cf_pid} (PORT={port})", flush=True)
+    print(f"SERVER_PID={p_srv.pid} CF_PID={cf_pid} PORT={port}", flush=True)
+    print("TUNNEL_URL: NAMED_TUNNEL_ACTIVE", flush=True)
 else:
-    with open(base / "tunnel.log", "w", encoding="utf-8") as fp:
-        p_cf = subprocess.Popen(
-            [cf_bin, "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:8765"],
-            cwd=str(base),
-            stdout=fp,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
-    cf_pid = p_cf.pid
+    cf_alive = subprocess.run(
+        f"pgrep -f 'cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:{port}'",
+        shell=True,
+        capture_output=True,
+        text=True,
+    )
+    if cf_alive.returncode == 0 and cf_alive.stdout.strip():
+        cf_pid = int(cf_alive.stdout.strip().splitlines()[0])
+        print(f"REUSING EXISTING CLOUDFLARED PID={cf_pid}", flush=True)
+    else:
+        with open(base / "tunnel.log", "w", encoding="utf-8") as fp:
+            p_cf = subprocess.Popen(
+                [cf_bin, "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", f"http://127.0.0.1:{port}"],
+                cwd=str(base),
+                stdout=fp,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        cf_pid = p_cf.pid
 
-print(f"SERVER_PID={p_srv.pid} CF_PID={cf_pid}", flush=True)
+    print(f"SERVER_PID={p_srv.pid} CF_PID={cf_pid} PORT={port}", flush=True)
 
-cf_url = ""
-for _ in range(25):
-    time.sleep(1.0)
-    tlog = base / "tunnel.log"
-    if tlog.exists():
-        txt = tlog.read_text(encoding="utf-8", errors="ignore")
-        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", txt)
-        if m:
-            cf_url = m.group(0)
-            break
-print("TUNNEL_URL:", cf_url or "PENDING", flush=True)
+    cf_url = ""
+    for _ in range(25):
+        time.sleep(1.0)
+        tlog = base / "tunnel.log"
+        if tlog.exists():
+            txt = tlog.read_text(encoding="utf-8", errors="ignore")
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", txt)
+            if m:
+                cf_url = m.group(0)
+                break
+    print("TUNNEL_URL:", cf_url or "PENDING", flush=True)
 """
         o2, e2 = exec_capture(rt, launch_code, timeout=120)
         print(o2.strip(), flush=True)
         if "SERVER_PID=" not in o2:
             raise RuntimeError(f"Launch failed: {e2}")
 
-        # 3. Poll /api/status on localhost:8765 until LIVE (initial cinema shots rendered & live.m3u8 active!)
+        m_port = re.search(r"PORT=(\d+)", o2)
+        remote_port = m_port.group(1) if m_port else "8765"
+
+        # 3. Poll /api/status on localhost until LIVE (initial cinema shots rendered & live.m3u8 active!)
         t0 = time.time()
         last_phase = ""
         while True:
             time.sleep(10)
-            check_code = r"""
+            check_code = f"""
 import json, urllib.request
 from pathlib import Path
 try:
-    with urllib.request.urlopen("http://127.0.0.1:8765/api/status", timeout=8) as r:
+    with urllib.request.urlopen("http://127.0.0.1:{remote_port}/api/status", timeout=8) as r:
         st = json.loads(r.read().decode("utf-8"))
-    print("STATUS_JSON:" + json.dumps({
+    print("STATUS_JSON:" + json.dumps({{
         "live": st["live"],
         "buf": st["ready_clips"],
         "aired": st["total_aired"],
@@ -198,7 +213,7 @@ try:
         "mode": st["mode"],
         "viewers": st["viewers"],
         "on_air": st["on_air"]["line"] if st.get("on_air") else "",
-    }, ensure_ascii=False))
+    }}, ensure_ascii=False))
 except Exception as exc:
     print("STATUS_WAIT:", exc)
     log = Path("/content/pi_h3_live/server.log")
@@ -219,9 +234,9 @@ except Exception as exc:
                 if st["phase"] == "error":
                     raise RuntimeError("Remote cinema worker entered error phase")
                 if st["phase"] == "live" and st["aired"] >= 1:
-                    verify_code = r"""
+                    verify_code = f"""
 import urllib.request
-with urllib.request.urlopen("http://127.0.0.1:8765/hls/live.m3u8", timeout=8) as r:
+with urllib.request.urlopen("http://127.0.0.1:{remote_port}/hls/live.m3u8", timeout=8) as r:
     print("M3U8_STATUS:", r.status)
     print(r.read().decode("utf-8"))
 """
