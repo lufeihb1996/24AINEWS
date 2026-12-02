@@ -20,11 +20,11 @@ ANCHOR_PROFILES: dict[str, dict[str, str]] = {
         "name": "酒红晚间主播",
         "file": "anchor_burgundy.png",
         "desc": (
-            "Live-action prime-time television broadcast studio medium shot, eye-level locked camera. "
+            "Live-action prime-time television broadcast 85mm medium close-up chest-up shot, eye-level locked camera. "
             "The glamorous young Korean female news anchor with long silky jet-black waves draped over one shoulder, "
-            "luminous fair skin, and tiny sparkling diamond stud earrings wears a form-fitting deep wine-burgundy tailored dress "
-            "with a sweetheart neckline, seated centered behind a polished glass news desk against a luxury Seoul night-cityscape "
-            "navy-and-gold studio bokeh background. "
+            "natural unretouched fair skin micro-texture, crisp individual eyelashes with sharp studio catchlights in dark brown eyes, "
+            "and tiny diamond stud earrings wears a fitted deep wine-burgundy sweetheart-neckline dress against a softly blurred "
+            "navy-and-gold Seoul night-cityscape studio background. "
             "She begins and ends with an enchanting, poised closed-lip smile, speaking naturally with gentle expressive head nods and steady eye contact. "
         ),
     },
@@ -32,10 +32,10 @@ ANCHOR_PROFILES: dict[str, dict[str, str]] = {
         "name": "奶白甜妹主播",
         "file": "anchor_ivory.png",
         "desc": (
-            "Live-action television broadcast studio medium shot, eye-level locked camera. "
+            "Live-action television broadcast 85mm medium close-up chest-up shot, eye-level locked camera. "
             "The charming young Korean female TV anchor with voluminous chestnut-brown loose waves, airy curtain bangs, "
-            "radiant porcelain skin, and delicate pearl drop earrings wears a fitted cream-ivory square-neck knit broadcast top "
-            "with a tiny clip-on lapel mic, seated centered behind a sleek glass desk against a bright modern Seoul studio bokeh background. "
+            "natural unretouched skin micro-texture, crisp individual eyelashes with clear studio catchlights, and delicate pearl drop earrings "
+            "wears a fitted cream-ivory square-neck ribbed knit top with a tiny clip-on lapel mic against a softly blurred bright Seoul newsroom background. "
             "She begins and ends with a warm, captivating closed-lip smile, speaking naturally with gentle head nods and steady eye contact. "
         ),
     },

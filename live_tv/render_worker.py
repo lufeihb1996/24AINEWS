@@ -18,7 +18,7 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import numpy as np
 from PIL import Image, ImageOps
 
-from hls_streamer import CLIP_DURATION, FPS, HEIGHT, HLSStreamer, NUM_FRAMES, WIDTH
+from hls_streamer import CLIP_DURATION, FPS, HEIGHT, HLSStreamer, NUM_FRAMES, RENDER_HEIGHT, RENDER_WIDTH, WIDTH
 from qc_gate import QCGate
 from script_service import ANCHOR_PROFILES, BroadcastItem, ScriptService, build_h3_prompt
 
@@ -77,7 +77,7 @@ class RenderWorker:
             if not cand.is_file():
                 cand = self.anchor_path
             if cand.is_file():
-                im = ImageOps.fit(Image.open(cand).convert("RGB"), (WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+                im = ImageOps.fit(Image.open(cand).convert("RGB"), (RENDER_WIDTH, RENDER_HEIGHT), Image.Resampling.LANCZOS)
                 arr = np.asarray(im, dtype=np.float32) / 255.0
                 self._anchors_cache[aid] = (im, arr, cand)
 
@@ -365,8 +365,8 @@ class RenderWorker:
                 prompt=build_h3_prompt(it.line, it.lang, anchor_id=aid),
                 image=a_img,
                 last_image=a_img,
-                height=HEIGHT,
-                width=WIDTH,
+                height=RENDER_HEIGHT,
+                width=RENDER_WIDTH,
                 num_frames=NUM_FRAMES,
                 output=["prompt_embeds", "text_token_tags"],
             )
@@ -380,9 +380,41 @@ class RenderWorker:
                 "text_token_tags": enc["text_token_tags"],
             }
 
+        def _gpu_upscale_720p_cas(v_tchw: torch.Tensor, dst_pinned: torch.Tensor, amount: float = 0.30) -> None:
+            """Exact 16:9 crop (832x468 -> 1280x720) + GPU Bicubic + AMD FidelityFX CAS (~0.035s for 124f)."""
+            import torch.nn.functional as F
+            # 832 / 468 == 16 / 9 == 1280 / 720 (zero geometric stretch!)
+            v_crop = v_tchw[:, :, 6:474, :]
+            with torch.inference_mode():
+                for s in range(0, v_crop.shape[0], 16):
+                    up = F.interpolate(
+                        v_crop[s : s + 16].half(),
+                        size=(HEIGHT, WIDTH),
+                        mode="bicubic",
+                        align_corners=False,
+                    ).clamp_(0.0, 1.0)
+                    pad = F.pad(up, (1, 1, 1, 1), mode="replicate")
+                    n = pad[:, :, 0:-2, 1:-1]
+                    so = pad[:, :, 2:, 1:-1]
+                    w = pad[:, :, 1:-1, 0:-2]
+                    e = pad[:, :, 1:-1, 2:]
+                    mn = torch.minimum(torch.minimum(torch.minimum(n, so), torch.minimum(w, e)), up)
+                    mx = torch.maximum(torch.maximum(torch.maximum(n, so), torch.maximum(w, e)), up)
+                    amp = torch.sqrt(torch.clamp(torch.minimum(mn, 1.0 - mx) / torch.clamp(mx, min=1e-4), 0.0, 1.0))
+                    wt = -amp * (amount * 0.2)
+                    sharp = ((up + (n + so + w + e) * wt) / (1.0 + 4.0 * wt)).clamp_(0.0, 1.0)
+                    u8 = sharp.permute(0, 2, 3, 1).mul_(255.0).to(torch.uint8)
+                    dst_pinned[s : s + 16].copy_(u8, non_blocking=True)
+
+        pinned_ring = [
+            torch.empty((NUM_FRAMES, HEIGHT, WIDTH, 3), dtype=torch.uint8, pin_memory=True)
+            for _ in range(3)
+        ]
+        ring_idx = 0
+
         # 2 fixed-shape warmup iterations
         self.phase = "warming_up"
-        self.phase_detail = "Running 2 fixed-shape 832x480 warmups..."
+        self.phase_detail = "Running 2 fixed-shape 832x480 -> 720p HD warmups..."
         warm_item = BroadcastItem(
             item_id="warmup",
             lang="zh",
@@ -396,14 +428,15 @@ class RenderWorker:
                 text_token_tags=warm_enc["text_token_tags"],
                 image=warm_enc["anchor_img"],
                 last_image=warm_enc["anchor_img"],
-                height=HEIGHT,
-                width=WIDTH,
+                height=RENDER_HEIGHT,
+                width=RENDER_WIDTH,
                 num_frames=NUM_FRAMES,
                 num_inference_steps=self.num_steps,
                 generator=torch.Generator().manual_seed(777 + w),
                 output=["dwd_pixels", "audio", "sampling_rate"],
             )
-            _ = color_encoder.decode(out_w.pop("dwd_pixels")).div_(2).add_(0.5).clamp_(0, 1)
+            vw = color_encoder.decode(out_w.pop("dwd_pixels")).div_(2).add_(0.5).clamp_(0, 1).transpose(1, 2)
+            _gpu_upscale_720p_cas(vw[0], pinned_ring[0])
             torch.cuda.synchronize()
             print(f"[RenderWorker] Warmup {w+1}/2 done in {time.perf_counter() - tw0:.2f}s", flush=True)
 
@@ -466,8 +499,8 @@ class RenderWorker:
                 text_token_tags=enc["text_token_tags"],
                 image=a_img,
                 last_image=a_img,
-                height=HEIGHT,
-                width=WIDTH,
+                height=RENDER_HEIGHT,
+                width=RENDER_WIDTH,
                 num_frames=NUM_FRAMES,
                 num_inference_steps=self.num_steps,
                 generator=torch.Generator().manual_seed(self._seed_counter),
@@ -480,6 +513,10 @@ class RenderWorker:
                 .clamp_(min=0, max=1)
                 .transpose(1, 2)
             )
+            v0 = vid[0]  # (T, 3, 480, 832)
+            pin_slot = pinned_ring[ring_idx % len(pinned_ring)]
+            ring_idx += 1
+            _gpu_upscale_720p_cas(v0, pin_slot)
             torch.cuda.synchronize()
             render_s = time.perf_counter() - t0
             self._render_times.append(render_s)
@@ -487,7 +524,6 @@ class RenderWorker:
             self.vram_used_gib = torch.cuda.memory_allocated() / 1024**3
 
             # Compute lightweight seam MSE & luma jump on GPU -> tiny CPU transfer
-            v0 = vid[0]  # (T, 3, H, W)
             f0_np = v0[0].permute(1, 2, 0).float().cpu().numpy()
             fend_np = v0[-1].permute(1, 2, 0).float().cpu().numpy()
             mse_start = float(np.mean((f0_np - a_np) ** 2))
@@ -495,8 +531,8 @@ class RenderWorker:
             luma = v0.float().mean(dim=(1, 2, 3)).cpu().numpy()
             max_luma_jump = float(np.max(np.abs(np.diff(luma))))
 
-            # Convert to uint8 RGB (T, H, W, 3) & hand off to async CPU QC + FFmpeg thread!
-            frames_u8 = (v0.permute(0, 2, 3, 1).mul(255.0).clamp(0, 255).to(torch.uint8)).cpu().numpy()
+            # Copy 720p HD uint8 RGB (T, 720, 1280, 3) from pinned host memory & hand off to async NVENC thread!
+            frames_u8 = pin_slot.numpy().copy()
             audio_np = out["audio"][0].float().cpu().numpy()
             sr = int(out["sampling_rate"])
 

@@ -59,6 +59,8 @@ def _touch_viewer(viewer_key: str) -> int:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Start immediate 720p HD studio slate playout on t=0s so hot reloads NEVER drop HLS stream!
+    streamer.start_playout_loop(immediate=True)
     worker.start()
     yield
     worker.stop()

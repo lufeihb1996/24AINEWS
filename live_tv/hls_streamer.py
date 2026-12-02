@@ -18,8 +18,10 @@ from typing import Optional
 
 import numpy as np
 
-WIDTH = 832
-HEIGHT = 480
+RENDER_WIDTH = 832
+RENDER_HEIGHT = 480
+WIDTH = 1280
+HEIGHT = 720
 FPS = 24
 NUM_FRAMES = 124
 CLIP_DURATION = NUM_FRAMES / FPS  # 5.1666667s
@@ -31,10 +33,11 @@ CROSSFADE_SAMPLES = int(AUDIO_SR * CROSSFADE_S)  # 1280 samples
 
 
 def detect_nvenc() -> bool:
+    # Blackwell / Ada NVENC requires >=145x49 frame dimensions; use 256x256 so hardware probe succeeds!
     test = subprocess.run(
         [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.1",
+            "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1",
             "-c:v", "h264_nvenc", "-f", "null", "-",
         ],
         capture_output=True,
@@ -88,6 +91,7 @@ class AiredChunk:
     category: str
     breaking: bool
     is_slate: bool = False
+    discontinuity: bool = False
     render_s: float = 0.0
     error_rate: float = 0.0
     asr_text: str = ""
@@ -119,11 +123,25 @@ class HLSStreamer:
         self._pending_subchunks: deque[tuple[Path, float, StagedClip, bool]] = deque()
         self._aired: deque[AiredChunk] = deque()
         self._next_stage_id = 0
-        self._media_seq = 0
+
+        # Preserve monotonic HLS MEDIA-SEQUENCE across hot restarts so live browsers never stall on seq reset!
+        existing_seqs: list[int] = []
+        for ts_p in self.hls_dir.glob("seg_*.ts"):
+            stem = ts_p.stem.replace("seg_", "")
+            if stem.isdigit():
+                existing_seqs.append(int(stem))
+        if existing_seqs:
+            self._media_seq = max(existing_seqs) + 1
+            self._emit_next_discontinuity = True
+        else:
+            self._media_seq = 0
+            self._emit_next_discontinuity = False
+
         # Start PTS at 1.0s so -0.032s AAC priming never forces a +0.032s clamp shift on clip 0!
         self._pts_cursor = 1.0
         self._prev_tail_audio: Optional[np.ndarray] = None
         self._started_playout = False
+        self._immediate_playout = False
         self._stop_event = threading.Event()
         self._playout_thread: Optional[threading.Thread] = None
 
@@ -132,11 +150,19 @@ class HLSStreamer:
         self.current_on_air: Optional[dict] = None
         self.recent_aired: deque[dict] = deque(maxlen=25)
 
-        for p in list(self.hls_dir.glob("*.ts")) + list(self.hls_dir.glob("*.m3u8")) + list(self.stage_dir.glob("*")):
+        for p in list(self.stage_dir.glob("*")):
             try:
                 p.unlink()
             except Exception:
                 pass
+        # Clean only ancient .ts segments (>20 behind current seq) so in-flight browser fetches NEVER 404 on hot reload!
+        for p in list(self.hls_dir.glob("seg_*.ts")):
+            stem = p.stem.replace("seg_", "")
+            if stem.isdigit() and int(stem) < self._media_seq - 20:
+                try:
+                    p.unlink()
+                except Exception:
+                    pass
 
     def ready_count(self) -> int:
         with self._lock:
@@ -157,14 +183,15 @@ class HLSStreamer:
     def _vcodec_args(self) -> list[str]:
         if self.use_nvenc:
             return [
-                "-c:v", "h264_nvenc", "-profile:v", "main", "-level", "3.1",
-                "-preset", "p4", "-bf", "0", "-b:v", "2200k", "-maxrate", "2500k", "-bufsize", "4400k",
+                "-c:v", "h264_nvenc", "-profile:v", "high", "-level", "4.1",
+                "-preset", "p5", "-rc", "vbr", "-cq", "17",
+                "-b:v", "5500k", "-maxrate", "7500k", "-bufsize", "12000k", "-bf", "0",
             ]
-        # Strict H.264 Main@L3.1, zero B-frames, IDR every 62 frames (2.583s) for rock-solid iOS Safari + hls.js
+        # High@L4.1 720p HD without -tune zerolatency so mbtree lookahead preserves skin pores & hair strands
         return [
-            "-c:v", "libx264", "-profile:v", "main", "-level", "3.1",
-            "-preset", "veryfast", "-crf", "21", "-maxrate", "2400k", "-bufsize", "4800k",
-            "-tune", "zerolatency", "-bf", "0",
+            "-c:v", "libx264", "-profile:v", "high", "-level", "4.1",
+            "-preset", "faster", "-crf", "17", "-maxrate", "6500k", "-bufsize", "12000k",
+            "-bf", "0",
         ]
 
     def encode_and_enqueue(
@@ -218,7 +245,7 @@ class HLSStreamer:
                 *self._vcodec_args(),
                 "-g", "62", "-keyint_min", "62", "-sc_threshold", "0",
                 "-pix_fmt", "yuv420p", "-r", str(FPS),
-                "-c:a", "aac", "-b:a", "128k", "-ar", str(AUDIO_SR), "-ac", "2",
+                "-c:a", "aac", "-b:a", "160k", "-ar", str(AUDIO_SR), "-ac", "2",
                 "-t", f"{CLIP_DURATION:.6f}",
                 str(stage_mp4),
             ]
@@ -328,6 +355,8 @@ class HLSStreamer:
         with self._lock:
             seq = self._media_seq
             self._media_seq += 1
+            disc = self._emit_next_discontinuity
+            self._emit_next_discontinuity = False
 
         ts_name = f"seg_{seq:06d}.ts"
         dst_ts = self.hls_dir / ts_name
@@ -342,6 +371,7 @@ class HLSStreamer:
             category=clip.category,
             breaking=clip.breaking,
             is_slate=clip.is_slate,
+            discontinuity=disc,
             render_s=clip.render_s,
             error_rate=clip.error_rate,
             asr_text=clip.asr_text,
@@ -385,6 +415,8 @@ class HLSStreamer:
                 f"#EXT-X-MEDIA-SEQUENCE:{first_seq}",
             ]
             for s in self._aired:
+                if s.discontinuity:
+                    lines.append("#EXT-X-DISCONTINUITY")
                 lines.append(f"#EXTINF:{s.duration:.6f},")
                 lines.append(s.ts_path.name)
             tmp_m3u8 = self.hls_dir / "live.m3u8.tmp"
@@ -403,9 +435,10 @@ class HLSStreamer:
                 "is_slate": shown.is_slate,
             }
 
-    def start_playout_loop(self) -> None:
+    def start_playout_loop(self, immediate: bool = False) -> None:
         if self._playout_thread is not None:
             return
+        self._immediate_playout = immediate
         self._playout_thread = threading.Thread(target=self._loop, daemon=True)
         self._playout_thread.start()
 
@@ -413,11 +446,12 @@ class HLSStreamer:
         self._stop_event.set()
 
     def _loop(self) -> None:
-        # Wait until startup_buffer_clips (2 clips = 4 x 2.58s chunks) are ready
-        while not self._stop_event.is_set():
-            if self.ready_count() >= self.startup_buffer_clips:
-                break
-            time.sleep(0.2)
+        # Wait until startup_buffer_clips are ready (unless immediate boot bridge is requested)
+        if not self._immediate_playout:
+            while not self._stop_event.is_set():
+                if self.ready_count() >= self.startup_buffer_clips:
+                    break
+                time.sleep(0.2)
         if self._stop_event.is_set():
             return
 
