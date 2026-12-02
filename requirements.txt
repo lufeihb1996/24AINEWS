@@ -7,10 +7,6 @@ numpy>=1.26.0
 av>=12.0.0
 hf-xet>=1.0.0
 
-# CPU-parallel speech QC (zero VRAM contention)
-faster-whisper>=1.1.0
-zhconv>=1.4.3
-
 # Optional: remote deployment onto Google Colab G4 (RTX PRO 6000 Blackwell)
 # google-colab-cli==0.6.0
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AI 24小时互动演播厅 · LIVE TV</title>
+  <title>🎬 AI 万物实时点播影院 · 24/7 LIVE CINEMA</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
   <style>
     :root {
@@ -741,13 +741,18 @@
       <div class="brand">
         <div class="brand-mark"><span class="brand-dot"></span>LIVE</div>
         <div class="brand-text">
-          <h1>AI 互动演播厅</h1>
-          <p>中 · 日 · 英三语全天候实时直播，发一句话，约 10 秒主播当场开口为你播报</p>
+          <h1 id="uiBrandTitle">AI 万物实时点播影院</h1>
+          <p id="uiBrandSub">每 5 秒独立成片 · 自由切镜！随便写任何脑洞画面与台词，约 9 秒实时生成有声电影切入直播</p>
         </div>
       </div>
       <div class="header-meta">
-        <div class="meta-pill"><span class="live-green"></span><strong id="viewerCount">1</strong> 人在线</div>
-        <div class="meta-pill hide-mobile">已播 <strong id="airedCount">0</strong> 条</div>
+        <div class="meta-pill"><span class="live-green"></span><strong id="viewerCount">1</strong> <span id="uiOnlineSuffix">人同看</span></div>
+        <div class="meta-pill hide-mobile"><span id="uiAiredPrefix">已放映 </span><strong id="airedCount">0</strong><span id="uiAiredSuffix"> 部</span></div>
+        <div class="segmented" role="tablist" aria-label="UI Language">
+          <button class="btn btn-seg" data-ui-lang="zh" type="button" style="padding:4px 8px;font-size:11.5px;">中</button>
+          <button class="btn btn-seg" data-ui-lang="ja" type="button" style="padding:4px 8px;font-size:11.5px;">日</button>
+          <button class="btn btn-seg" data-ui-lang="en" type="button" style="padding:4px 8px;font-size:11.5px;">EN</button>
+        </div>
         <button class="btn" id="btnShare" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           <span id="shareLabel">分享</span>
@@ -761,34 +766,34 @@
 
         <div class="boot-overlay" id="bootOverlay">
           <div class="boot-ring"></div>
-          <div style="font-size:15px;font-weight:700;" id="bootTitle">正在接通直播演播室…</div>
-          <div style="font-size:12.5px;color:var(--text-2);max-width:340px;" id="bootSub">主播正在准备开场，几秒后自动切换直播画面</div>
+          <div style="font-size:15px;font-weight:700;" id="bootTitle">正在接通 AI 万物实时影院…</div>
+          <div style="font-size:12.5px;color:var(--text-2);max-width:340px;" id="bootSub">正在渲染开场有声短片，几秒后自动切入巨幕画面</div>
         </div>
 
-        <button class="unmute-cta hidden" id="unmuteCta" type="button" aria-label="开启演播室声音">
+        <button class="unmute-cta hidden" id="unmuteCta" type="button" aria-label="开启电影原声与音效">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-          <span>点击开启演播室声音</span>
+          <span id="uiUnmuteCta">点击开启电影音效与对白</span>
         </button>
 
         <div class="tv-top">
           <div class="tv-badges">
             <div class="tv-live-pill"><span class="brand-dot"></span>LIVE</div>
-            <div class="tv-ch-pill" id="channelBadge">三语轮播</div>
+            <div class="tv-ch-pill" id="channelBadge">🎬 万物精选</div>
           </div>
           <div class="tv-clock" id="studioClock">--:--:--</div>
         </div>
       </div>
 
-      <!-- Subtitle & Ticker docked BELOW video so anchor face is 100% unobstructed on iPhone/Desktop -->
+      <!-- Scene Title & Live Prompt Ticker Docked Cleanly Below Video -->
       <div class="broadcast-dock">
         <div class="chyron">
-          <div class="chyron-tag" id="chyronTag">实时播报</div>
-          <div class="chyron-line" id="chyronLine">欢迎来到 24 小时 AI 互动演播厅，直播信号已连接。</div>
+          <div class="chyron-tag" id="chyronTag">🎬 正在放映</div>
+          <div class="chyron-line" id="chyronLine">欢迎来到 24 小时 AI 万物实时点播影院，随便写任何脑洞当场开演！</div>
         </div>
         <div class="ticker">
-          <div class="ticker-head">LIVE 24/7</div>
+          <div class="ticker-head">CINEMA 24/7</div>
           <div class="ticker-viewport">
-            <div class="ticker-rail" id="tickerRail">欢迎收看 24 小时 AI 互动演播厅 · 支持中文、日本語、English 实时点播上屏…</div>
+            <div class="ticker-rail" id="tickerRail">🎬 实时生成画面 + 逼真环境音效 + 中日英角色台词 · 每条 5.17 秒独立大片…</div>
           </div>
         </div>
       </div>
@@ -797,28 +802,23 @@
         <div class="bar-group">
           <button class="btn" id="btnAudio" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            <span id="audioLabel">开启声音</span>
+            <span id="audioLabel">开启音效</span>
           </button>
           <button class="btn" id="btnSync" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
-            <span>最新</span>
+            <span id="uiBtnSync">最新</span>
           </button>
           <button class="btn" id="btnFullscreen" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            <span>全屏</span>
+            <span id="uiBtnFull">全屏</span>
           </button>
         </div>
 
-        <div class="segmented" role="tablist" aria-label="切换主播形象">
-          <button class="btn btn-seg" data-anchor="burgundy" type="button">🍷 酒红主播</button>
-          <button class="btn btn-seg" data-anchor="ivory" type="button">🤍 奶白甜妹</button>
-        </div>
-
-        <div class="segmented" role="tablist" aria-label="切换直播语言频道">
-          <button class="btn btn-seg" data-mode="zh" type="button">🇨🇳 中文</button>
-          <button class="btn btn-seg" data-mode="ja" type="button">🇯🇵 日本語</button>
-          <button class="btn btn-seg" data-mode="en" type="button">🇺🇸 EN</button>
-          <button class="btn btn-seg" data-mode="trilingual" type="button">🌐 三语</button>
+        <div class="segmented" role="tablist" aria-label="切换放映频道">
+          <button class="btn btn-seg" data-mode="all" id="uiModeAll" type="button">🎬 万物精选</button>
+          <button class="btn btn-seg" data-mode="cute" id="uiModeCute" type="button">🐾 萌宠整活</button>
+          <button class="btn btn-seg" data-mode="scifi" id="uiModeScifi" type="button">🚀 科幻高燃</button>
+          <button class="btn btn-seg" data-mode="cinema" id="uiModeCinema" type="button">🌆 电影大片</button>
         </div>
       </div>
     </main>
@@ -827,30 +827,30 @@
       <section class="panel">
         <div class="panel-head">
           <div>
-            <h2>让主播现场念你的话</h2>
-            <p class="panel-sub">支持中文、英文、日本語，提交后插队优先播报</p>
+            <h2 id="uiReqTitle">🎥 你写脑洞，电视当场拍出来</h2>
+            <p class="panel-sub" id="uiReqSub">写任何场景、动作或引号台词，AI 自动配好环境音效与人声并插队放映</p>
           </div>
-          <span class="speed-badge">⚡ 约 8~10 秒上屏</span>
+          <span class="speed-badge" id="uiSpeedBadge">⚡ 约 9 秒成片上屏</span>
         </div>
 
         <div class="vibe-row" id="vibeRow">
-          <button class="vibe-pill active" data-vibe="观众点播" type="button">💌 观众点播</button>
-          <button class="vibe-pill" data-vibe="突发快讯" type="button">🚨 突发快讯</button>
-          <button class="vibe-pill" data-vibe="祝福点歌台" type="button">🎂 祝福整活</button>
-          <button class="vibe-pill" data-vibe="速報リクエスト" type="button">🇯🇵 日本語速報</button>
+          <button class="vibe-pill active" data-style="cinema" data-vibe="🎬 电影大片" id="uiVibe1" type="button">🎬 电影实拍</button>
+          <button class="vibe-pill" data-style="anime" data-vibe="🎌 高燃动漫" id="uiVibe2" type="button">🎌 日本动漫</button>
+          <button class="vibe-pill" data-style="funny" data-vibe="😂 沙雕整活" id="uiVibe3" type="button">😂 沙雕整活</button>
+          <button class="vibe-pill" data-style="scifi" data-vibe="🌌 科幻奇幻" id="uiVibe4" type="button">🌌 科幻奇幻</button>
         </div>
 
         <div class="field-row">
-          <input class="input" id="nickInput" type="text" maxlength="12" placeholder="你的昵称（选填，会上电视字幕条）" />
+          <input class="input" id="nickInput" type="text" maxlength="12" placeholder="导演署名（选填，会展示在荧幕下方）" />
         </div>
 
-        <textarea class="textarea" id="lineInput" maxlength="120" placeholder="例如：紧急插播，今天准点下班，祝屏幕前的各位天天开心！"></textarea>
+        <textarea class="textarea" id="lineInput" maxlength="160" placeholder="随便写任何画面！例如：一只穿宇航服的胖橘猫在月球吃红油火锅，辣得吐舌头喊：“这锅底太够劲了！”"></textarea>
 
         <div class="submit-row">
-          <span class="char-count"><span id="charCount">0</span> / 120</span>
+          <span class="char-count"><span id="charCount">0</span> / 160</span>
           <button class="btn btn-primary" id="btnSend" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            <span>发送给主播播报</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span id="uiBtnSendText">立即开拍并插播</span>
           </button>
         </div>
 
@@ -865,19 +865,22 @@
         </div>
 
         <div class="starters">
-          <div class="starters-label">点一句直接玩（中 · 日 · 英）</div>
+          <div class="starters-label" id="uiStartersLabel">🔥 点一下直接开拍（自带逼真音效与对白）</div>
           <div class="starter-grid">
-            <button class="starter-btn" data-text="紧急插播，今天摸鱼合法，祝屏幕前的各位准点下班！" data-vibe="突发快讯" type="button">
-              <span class="lang-chip">中</span><span>紧急插播，今天摸鱼合法，祝屏幕前的各位准点下班！</span>
+            <button class="starter-btn" data-style="funny" data-vibe="😂 沙雕整活" data-text="一只穿西装打领带的霸王龙挤在早高峰地铁里看手机，委屈地说：“小短手根本抓不住扶手啊！”" type="button">
+              <span class="lang-chip">🦖</span><span>霸王龙穿西装挤早高峰地铁：“小短手根本抓不住扶手啊！”</span>
             </button>
-            <button class="starter-btn" data-text="速報です！視聴者からのメッセージを生放送でお届けします。" data-vibe="速報リクエスト" type="button">
-              <span class="lang-chip">日</span><span>速報です！視聴者からのメッセージを生放送でお届けします。</span>
+            <button class="starter-btn" data-style="cinema" data-vibe="🎬 电影大片" data-text="一只穿宇航服的胖橘猫在月球表面吃沸腾红油火锅，辣得吐舌头喊：“这锅底够劲！”" type="button">
+              <span class="lang-chip">🐱</span><span>橘猫宇航员在月球表面吃沸腾红油火锅：“这锅底够劲！”</span>
             </button>
-            <button class="starter-btn" data-text="Breaking news: I just took over this live AI news studio!" data-vibe="突发快讯" type="button">
-              <span class="lang-chip">EN</span><span>Breaking news: I just took over this live AI news studio!</span>
+            <button class="starter-btn" data-style="anime" data-vibe="🎌 高燃动漫" data-text="桜吹雪の満月の夜、銀髪の剣士が青い雷を纏う刀を抜いて「ここから先は通さない」と言う" type="button">
+              <span class="lang-chip">⚔️</span><span>桜吹雪の満月の夜、銀髪の剣士が雷の刀を抜いて「ここからは通さない」</span>
             </button>
-            <button class="starter-btn" data-text="祝屏幕前的每一位朋友今天发大财、所有愿望统统实现！" data-vibe="祝福点歌台" type="button">
-              <span class="lang-chip">祝</span><span>祝屏幕前的每一位朋友今天发大财、所有愿望统统实现！</span>
+            <button class="starter-btn" data-style="scifi" data-vibe="🌌 科幻奇幻" data-text="A tiny baby dragon sneezes a puff of fire onto a birthday cake, lighting the candles, and squeaks: 'Oops, happy birthday!'" type="button">
+              <span class="lang-chip">🐉</span><span>Baby dragon sneezes fire onto a birthday cake: "Oops, happy birthday!"</span>
+            </button>
+            <button class="starter-btn" data-style="scifi" data-vibe="🌌 科幻奇幻" data-text="暴雨夜东京霓虹十字路口，银色宽体超跑极限漂移甩尾，轮胎冒起白烟与水花" type="button">
+              <span class="lang-chip">🏎️</span><span>暴雨夜东京霓虹街头，银色超跑极限漂移甩尾，声浪炸裂</span>
             </button>
           </div>
         </div>
@@ -885,9 +888,9 @@
 
       <section class="panel">
         <div class="panel-head" style="align-items:center;margin-bottom:10px;">
-          <h2 style="font-size:15px;">节目单与点播墙</h2>
+          <h2 style="font-size:15px;" id="uiFeedTitle">🎞️ 放映排片单</h2>
           <div class="tabs">
-            <button class="tab-btn active" id="tabUpcoming" type="button">即将播报</button>
+            <button class="tab-btn active" id="tabUpcoming" type="button">即将放映</button>
             <button class="tab-btn" id="tabRecent" type="button">刚刚播过</button>
           </div>
         </div>
@@ -923,7 +926,8 @@
 
     let hls = null;
     let streamAttached = false;
-    let activeVibe = "观众点播";
+    let activeStyle = "cinema";
+    let activeVibe = "🎬 电影大片";
     let activeTab = "upcoming";
     let lastTicker = "";
     let lastStatus = null;
@@ -931,17 +935,232 @@
     let lastVideoTime = -1;
     let stallTicks = 0;
 
-    const MODE_NAMES = {
-      zh: "中文频道",
-      ja: "日本語",
-      en: "English",
-      trilingual: "三语轮播",
+    const I18N = {
+      zh: {
+        docTitle: "🎬 AI 万物实时点播影院 · 24/7 LIVE CINEMA",
+        brandTitle: "AI 万物实时点播影院",
+        brandSub: "每 5 秒独立成片 · 自由切镜！随便写任何脑洞画面与台词，约 9 秒实时生成有声电影切入直播",
+        onlineSuffix: "人同看",
+        airedPrefix: "已放映 ",
+        airedSuffix: " 部",
+        share: "分享",
+        copied: "已复制",
+        copyHint: "请复制网址",
+        bootTitle: "正在接通 AI 万物实时影院…",
+        bootSub: "正在实时渲染有声大片，几秒后自动切入巨幕画面",
+        bootEnter: "放映机正在装片预热…",
+        bootReady: (n) => `首部短片已就绪 ${n}/2，马上开演`,
+        bootLoading: "正在启动实时音画世界引擎，请稍候片刻",
+        unmuteCta: "点击开启电影音效与对白",
+        unmuteBtn: "开启音效",
+        muteBtn: "静音",
+        syncBtn: "最新",
+        fullBtn: "全屏",
+        modeBtns: { all: "🎬 万物精选", cute: "🐾 萌宠整活", scifi: "🚀 科幻高燃", cinema: "🌆 电影大片" },
+        modes: { all: "🎬 万物精选", cute: "🐾 萌宠整活", scifi: "🚀 科幻高燃", cinema: "🌆 电影大片" },
+        reqTitle: "🎥 你写脑洞，电视当场拍出来",
+        reqSub: "支持中 / 日 / 英任意画面与引号台词，AI 自动配好逼真环境音效并插队放映",
+        speedBadge: "⚡ 约 9 秒成片上屏",
+        vibes: ["🎬 电影实拍", "🎌 日本动漫", "😂 沙雕整活", "🌌 科幻奇幻"],
+        nickPh: "导演署名（选填，会展示在荧幕下方）",
+        linePh: "随便写任何画面！例如：一只穿宇航服的胖橘猫在月球吃红油火锅，辣得吐舌头喊：“这锅底太够劲了！”",
+        sendBtn: "立即开拍并插播",
+        startersLabel: "🔥 点一下直接开拍（自带逼真音效与对白）",
+        feedTitle: "🎞️ 放映排片单",
+        tabUp: "即将放映",
+        tabRec: "刚刚播过",
+        errEmpty: "先写下你想看的画面或剧情再开拍吧！",
+        sending: "🎬 AI 导演正在分镜并实时渲染音画…",
+        sentOk: (s) => `已立项插队！预计约 ${s} 秒后你的大片切入全球直播！`,
+        errNet: "提交失败，请检查网络连接后重试。",
+        trkQueued: "① 剧本已收到，插队排片中",
+        trkWait: "① 已排第 1 顺位，等待当前镜头播完",
+        trkRec: "② 🎥 显卡正在实时渲染你的画面与立体声音效…",
+        trkSoon: "③ 🎞️ 成片封装完成，马上切入大银幕（记得开声音）！",
+        trkNext: "③ 马上放映你的镜头…",
+        trkLive: "🔴 正在全球直播你导演的大片！",
+        trkUnmute: "快点开音效",
+        trkDone: "✨ 你的大片刚刚放映完毕！",
+        trkAgain: "再来一镜",
+        etaSec: (s) => `约 ${s}s`,
+        prepPrefix: "🎥 正在实拍 · ",
+        emptyUp: "正在准备下一组精彩大片…",
+        emptyRec: "刚刚放映过的短片会展示在这里。",
+      },
+      ja: {
+        docTitle: "🎬 24時間 AI リアルタイム万能シネマ · LIVE",
+        brandTitle: "AI リアルタイム万能シネマ",
+        brandSub: "5秒完結・自由カット！好きなシーンやセリフを書くと、効果音＆音声付き映像を約9秒で生放送！",
+        onlineSuffix: "人が同時視聴中",
+        airedPrefix: "上映済 ",
+        airedSuffix: " 本",
+        share: "共有",
+        copied: "コピー完了",
+        copyHint: "URLをコピー",
+        bootTitle: "AI ライブシネマに接続中…",
+        bootSub: "リアルタイム映像・音響エンジンを起動しています",
+        bootEnter: "プロジェクター準備中…",
+        bootReady: (n) => `オープニング映像 ${n}/2 完成、まもなく上映開始`,
+        bootLoading: "ワールド生成エンジンを読み込んでいます…",
+        unmuteCta: "タップして映画の効果音・音声をオン",
+        unmuteBtn: "音声オン",
+        muteBtn: "ミュート",
+        syncBtn: "最新へ",
+        fullBtn: "全画面",
+        modeBtns: { all: "🎬 おすすめ", cute: "🐾 動物・ネタ", scifi: "🚀 SF・アニメ", cinema: "🌆 シネマ" },
+        modes: { all: "🎬 オールジャンル", cute: "🐾 動物・おもしろ", scifi: "🚀 SF・アニメ", cinema: "🌆 シネマ名場面" },
+        reqTitle: "🎥 あなたの妄想をその場で映画化",
+        reqSub: "日・中・英どれでもOK！情景や「セリフ」を書けば環境音付きで割り込み生上映",
+        speedBadge: "⚡ 約9秒で生上映",
+        vibes: ["🎬 実写映画", "🎌 アニメ風", "😂 おもしろネタ", "🌌 SF・ファンタジー"],
+        nickPh: "監督ネーム（任意・画面下にクレジット表示）",
+        linePh: "例：宇宙服を着たぽっちゃり茶トラ猫が月面で激辛火鍋を食べて「辛くて最高にゃ！」と叫ぶ",
+        sendBtn: "今すぐ撮影して生上映",
+        startersLabel: "🔥 ワンタップで即上映（リアル効果音＆セリフ付き）",
+        feedTitle: "🎞️ 上映ラインナップ",
+        tabUp: "これから上映",
+        tabRec: "上映済み",
+        errEmpty: "見たいシーンやストーリーを入力してください！",
+        sending: "🎬 AI監督が絵コンテ＆音響をリアルタイム生成中…",
+        sentOk: (s) => `優先キュー登録！約 ${s} 秒後にあなたの映像が生放送されます！`,
+        errNet: "送信に失敗しました。通信環境をご確認のうえ再試行してください。",
+        trkQueued: "① 脚本受付・優先キューに追加",
+        trkWait: "① 次回上映（現在のカット終了後すぐ）",
+        trkRec: "② 🎥 GPUが映像と立体音響をレンダリング中…",
+        trkSoon: "③ 🎞️ 完成！まもなくスクリーンに切り替わります！",
+        trkNext: "③ まもなく上映…",
+        trkLive: "🔴 あなたの監督作品がただいま生上映中！",
+        trkUnmute: "音声をオンに！",
+        trkDone: "✨ 上映完了しました！",
+        trkAgain: "もう1カット撮る",
+        etaSec: (s) => `約 ${s}秒`,
+        prepPrefix: "🎥 撮影中 · ",
+        emptyUp: "次のショートフィルムを準備中…",
+        emptyRec: "上映済みのショートフィルムがここに表示されます。",
+      },
+      en: {
+        docTitle: "🎬 24/7 AI Live Anything Cinema",
+        brandTitle: "AI Live Anything Cinema",
+        brandSub: "Every 5.2s is a fresh movie shot — type ANY scene or dialogue & watch it air live with stereo Foley in ~9s!",
+        onlineSuffix: "watching",
+        airedPrefix: "",
+        airedSuffix: " films aired",
+        share: "Share",
+        copied: "Copied!",
+        copyHint: "Copy URL",
+        bootTitle: "Connecting to Live AI Cinema…",
+        bootSub: "Rendering live audio-visual world stream — starting in a moment",
+        bootEnter: "Warming up cinema projector…",
+        bootReady: (n) => `Opening shot ${n}/2 ready — curtains up momentarily`,
+        bootLoading: "Loading real-time audio-video world engine…",
+        unmuteCta: "Tap to Unmute Movie Sound & Foley",
+        unmuteBtn: "Unmute",
+        muteBtn: "Mute",
+        syncBtn: "Live",
+        fullBtn: "Fullscreen",
+        modeBtns: { all: "🎬 Featured", cute: "🐾 Cute & Funny", scifi: "🚀 Sci-Fi & Anime", cinema: "🌆 Cinema" },
+        modes: { all: "🎬 All Cinema", cute: "🐾 Cute & Funny", scifi: "🚀 Sci-Fi & Anime", cinema: "🌆 Pure Cinema" },
+        reqTitle: "🎥 Direct the Next Live Shot",
+        reqSub: "Type any wild scene, action, or \"quoted speech\" (EN / 中文 / 日本語) — AI adds Foley sound & airs it next!",
+        speedBadge: "⚡ Airs in ~9s",
+        vibes: ["🎬 35mm Film", "🎌 Anime", "😂 Viral Comedy", "🌌 Sci-Fi / VFX"],
+        nickPh: "Director credit (optional — shown on screen)",
+        linePh: "e.g., A chubby astronaut orange cat eating bubbling spicy hotpot on the moon, shouting: 'Too spicy!'",
+        sendBtn: "Film & Air Live Now",
+        startersLabel: "🔥 1-Tap Instant Scenes (with Stereo Sound & Speech)",
+        feedTitle: "🎞️ Screening Queue",
+        tabUp: "Up Next",
+        tabRec: "Just Screened",
+        errEmpty: "Describe any scene or idea first to film it live!",
+        sending: "🎬 AI Director is storyboarding & queuing your shot…",
+        sentOk: (s) => `Greenlit at #1! Airing live in ~${s} seconds!`,
+        errNet: "Failed to submit — please check your connection and retry.",
+        trkQueued: "① Script greenlit & queued first",
+        trkWait: "① Next up right after current shot",
+        trkRec: "② 🎥 GPU is filming your video + stereo soundscape…",
+        trkSoon: "③ 🎞️ Final cut ready — hitting the screen now (unmute)!",
+        trkNext: "③ Airing any second…",
+        trkLive: "🔴 YOUR SCENE IS SCREENING LIVE NOW!",
+        trkUnmute: "Tap Unmute!",
+        trkDone: "✨ Your scene just screened live!",
+        trkAgain: "Direct another",
+        etaSec: (s) => `~${s}s`,
+        prepPrefix: "🎥 Filming · ",
+        emptyUp: "Cueing next reel…",
+        emptyRec: "Recently screened shots appear here.",
+      },
     };
+
+    let uiLang = (() => {
+      try {
+        const q = new URLSearchParams(window.location.search).get("lang");
+        if (q && I18N[q]) return q;
+        const saved = localStorage.getItem("ai_tv_ui_lang");
+        if (saved && I18N[saved]) return saved;
+      } catch {}
+      const nav = (navigator.language || "").toLowerCase();
+      if (nav.startsWith("ja")) return "ja";
+      if (nav.startsWith("zh")) return "zh";
+      return "en";
+    })();
+
     const LANG_BADGE = { zh: "中", ja: "日", en: "EN" };
+
+    function T() {
+      return I18N[uiLang] || I18N.zh;
+    }
+
+    function applyUILang(lang) {
+      if (!I18N[lang]) return;
+      uiLang = lang;
+      try { localStorage.setItem("ai_tv_ui_lang", lang); } catch {}
+      const t = T();
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+      document.title = t.docTitle;
+      document.getElementById("uiBrandTitle").textContent = t.brandTitle;
+      document.getElementById("uiBrandSub").textContent = t.brandSub;
+      document.getElementById("uiOnlineSuffix").textContent = t.onlineSuffix;
+      document.getElementById("uiAiredPrefix").textContent = t.airedPrefix;
+      document.getElementById("uiAiredSuffix").textContent = t.airedSuffix;
+      document.getElementById("shareLabel").textContent = t.share;
+      document.getElementById("bootTitle").textContent = t.bootTitle;
+      document.getElementById("bootSub").textContent = t.bootSub;
+      document.getElementById("uiUnmuteCta").textContent = t.unmuteCta;
+      document.getElementById("uiBtnSync").textContent = t.syncBtn;
+      document.getElementById("uiBtnFull").textContent = t.fullBtn;
+      document.getElementById("uiModeAll").textContent = t.modeBtns.all;
+      document.getElementById("uiModeCute").textContent = t.modeBtns.cute;
+      document.getElementById("uiModeScifi").textContent = t.modeBtns.scifi;
+      document.getElementById("uiModeCinema").textContent = t.modeBtns.cinema;
+      document.getElementById("uiReqTitle").textContent = t.reqTitle;
+      document.getElementById("uiReqSub").textContent = t.reqSub;
+      document.getElementById("uiSpeedBadge").textContent = t.speedBadge;
+      document.getElementById("uiVibe1").textContent = t.vibes[0];
+      document.getElementById("uiVibe2").textContent = t.vibes[1];
+      document.getElementById("uiVibe3").textContent = t.vibes[2];
+      document.getElementById("uiVibe4").textContent = t.vibes[3];
+      nickInput.placeholder = t.nickPh;
+      lineInput.placeholder = t.linePh;
+      document.getElementById("uiBtnSendText").textContent = t.sendBtn;
+      document.getElementById("uiStartersLabel").textContent = t.startersLabel;
+      document.getElementById("uiFeedTitle").textContent = t.feedTitle;
+      document.getElementById("tabUpcoming").textContent = t.tabUp;
+      document.getElementById("tabRecent").textContent = t.tabRec;
+      for (const b of document.querySelectorAll("[data-ui-lang]")) {
+        b.classList.toggle("active", b.dataset.uiLang === lang);
+      }
+      const activePill = document.querySelector(".vibe-pill.active");
+      if (activePill) activeVibe = activePill.textContent.trim();
+      updateAudioUI();
+      if (lastStatus) {
+        document.getElementById("channelBadge").textContent = t.modes[lastStatus.mode] || t.modes.all;
+        updateTracker(lastStatus);
+        renderFeed(lastStatus);
+      }
+    }
 
     function tickClock() {
       document.getElementById("studioClock").textContent = new Date().toTimeString().slice(0, 8);
-      // Also refresh 1-second live countdown if user has an active submission
       if (trackedSubmission) updateTracker(lastStatus);
     }
     setInterval(tickClock, 1000);
@@ -949,7 +1168,8 @@
 
     function updateAudioUI() {
       const muted = video.muted;
-      audioLabel.textContent = muted ? "开启声音" : "静音";
+      const t = T();
+      audioLabel.textContent = muted ? t.unmuteBtn : t.muteBtn;
       if (streamAttached && muted) {
         unmuteCta.classList.remove("hidden");
       } else {
@@ -996,27 +1216,30 @@
       const lbl = document.getElementById("shareLabel");
       try {
         await navigator.clipboard.writeText(window.location.href);
-        lbl.textContent = "已复制";
+        lbl.textContent = T().copied;
       } catch {
-        lbl.textContent = "请复制网址";
+        lbl.textContent = T().copyHint;
       }
-      setTimeout(() => { lbl.textContent = "分享"; }, 2000);
+      setTimeout(() => { lbl.textContent = T().share; }, 2000);
     });
+
+    for (const b of document.querySelectorAll("[data-ui-lang]")) {
+      b.addEventListener("click", () => applyUILang(b.dataset.uiLang));
+    }
 
     function attachStream() {
       if (streamAttached) return;
       streamAttached = true;
       const src = "/hls/live.m3u8";
-      // Prefer hls.js on Desktop/Android; native AVPlayer on iOS Safari
       const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
       if (!isIOS && window.Hls && Hls.isSupported()) {
         hls = new Hls({
           lowLatencyMode: false,
-          liveSyncDurationCount: 1.3,
-          liveMaxLatencyDurationCount: 3.5,
-          maxLiveSyncPlaybackRate: 1.15,
-          maxBufferLength: 10,
-          backBufferLength: 6,
+          liveSyncDurationCount: 1.8,
+          liveMaxLatencyDurationCount: 4.5,
+          maxLiveSyncPlaybackRate: 1.02,
+          maxBufferLength: 14,
+          backBufferLength: 8,
           enableWorker: true,
         });
         hls.loadSource(src);
@@ -1047,7 +1270,6 @@
       }
     }
 
-    // Gentle iOS/mobile playback watchdog: recover automatically if native player stalls > 8s
     setInterval(() => {
       if (!streamAttached || video.paused) return;
       if (video.currentTime === lastVideoTime) {
@@ -1069,24 +1291,11 @@
 
     for (const pill of document.querySelectorAll(".vibe-pill")) {
       pill.addEventListener("click", () => {
-        activeVibe = pill.dataset.vibe;
+        activeStyle = pill.dataset.style || "cinema";
+        activeVibe = pill.textContent.trim();
         for (const p of document.querySelectorAll(".vibe-pill")) {
           p.classList.toggle("active", p === pill);
         }
-      });
-    }
-
-    for (const btn of document.querySelectorAll("[data-anchor]")) {
-      btn.addEventListener("click", async () => {
-        const anchor = btn.dataset.anchor;
-        try {
-          await fetch("/api/anchor", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ anchor }),
-          });
-          pollStatus();
-        } catch {}
       });
     }
 
@@ -1127,36 +1336,37 @@
       }
     });
 
-    async function submitLine(rawText, overrideVibe = null) {
+    async function submitLine(rawText, overrideVibe = null, overrideStyle = null) {
+      const t = T();
       const text = (rawText || "").trim();
       if (!text) {
         formFeedback.className = "form-feedback error";
-        formFeedback.textContent = "先输入一句话，再发送给主播播报。";
+        formFeedback.textContent = t.errEmpty;
         lineInput.focus();
         return;
       }
       const nick = (nickInput.value || "").trim();
       const vibe = overrideVibe || activeVibe;
+      const style = overrideStyle || activeStyle;
       const category = nick ? `${vibe} · ${nick}` : vibe;
 
       btnSend.disabled = true;
       formFeedback.className = "form-feedback";
-      formFeedback.textContent = "正在递给主播插队播报…";
+      formFeedback.textContent = t.sending;
       try {
         const r = await fetch("/api/inject", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, lang: "auto", category }),
+          body: JSON.stringify({ text, lang: "auto", category, style }),
         });
         const d = await r.json();
-        if (!r.ok) throw new Error(d.detail || "发送失败，请稍后重试");
+        if (!r.ok) throw new Error(d.detail || t.errNet);
 
         formFeedback.className = "form-feedback ok";
-        formFeedback.textContent = `已插队！预计约 ${d.eta_seconds} 秒后主播开口播报。`;
+        formFeedback.textContent = t.sentOk(d.eta_seconds);
         lineInput.value = "";
         charCount.textContent = "0";
 
-        // Immediate visual echo on the bottom ticker so response feels instant!
         const rail = document.getElementById("tickerRail");
         const echo = `⚡【${category}】${text}     ●     `;
         rail.textContent = echo + rail.textContent;
@@ -1171,7 +1381,7 @@
         pollStatus();
       } catch (err) {
         formFeedback.className = "form-feedback error";
-        formFeedback.textContent = err.message || "发送失败，请检查网络连接后重试。";
+        formFeedback.textContent = err.message || t.errNet;
       } finally {
         btnSend.disabled = false;
       }
@@ -1182,16 +1392,18 @@
     for (const st of document.querySelectorAll(".starter-btn")) {
       st.addEventListener("click", () => {
         const txt = st.dataset.text;
-        const vb = st.dataset.vibe;
-        if (vb) {
-          activeVibe = vb;
-          for (const p of document.querySelectorAll(".vibe-pill")) {
-            p.classList.toggle("active", p.dataset.vibe === vb);
-          }
+        const stStyle = st.dataset.style || "cinema";
+        let stVibe = st.dataset.vibe || activeVibe;
+        activeStyle = stStyle;
+        for (const p of document.querySelectorAll(".vibe-pill")) {
+          const match = p.dataset.style === stStyle;
+          p.classList.toggle("active", match);
+          if (match) stVibe = p.textContent.trim();
         }
+        activeVibe = stVibe;
         lineInput.value = txt;
         charCount.textContent = String(txt.length);
-        submitLine(txt, vb);
+        submitLine(txt, stVibe, stStyle);
       });
     }
 
@@ -1202,6 +1414,7 @@
     }
 
     function updateTracker(d) {
+      const t = T();
       const box = document.getElementById("myTracker");
       const stage = document.getElementById("trackerStage");
       const eta = document.getElementById("trackerEta");
@@ -1218,8 +1431,8 @@
       const rem = Math.max(1, trackedSubmission.eta - elapsed);
 
       if (!d) {
-        stage.textContent = "① 已收到点播，正在插队";
-        eta.textContent = `倒计时 ${rem}s`;
+        stage.textContent = t.trkQueued;
+        eta.textContent = t.etaSec(rem);
         return;
       }
 
@@ -1231,32 +1444,33 @@
       if (lines.includes(onAirLine)) {
         trackedSubmission.airedAt = Date.now();
         box.classList.add("on-air");
-        stage.textContent = "🔴 正在直播播报你的台词！";
-        eta.textContent = video.muted ? "快点开声音" : "ON AIR";
+        stage.textContent = t.trkLive;
+        eta.textContent = video.muted ? t.trkUnmute : "ON AIR";
       } else if (trackedSubmission.airedAt && Date.now() - trackedSubmission.airedAt > 7000) {
         box.classList.remove("on-air");
-        stage.textContent = "✨ 你的点播刚刚已播报完成";
-        eta.textContent = "欢迎再发一句";
+        stage.textContent = t.trkDone;
+        eta.textContent = t.trkAgain;
       } else if (lines.includes(prepLine)) {
         box.classList.remove("on-air");
-        stage.textContent = "② 主播正在开口录制你的画面…";
-        eta.textContent = `约 ${Math.min(rem, 6)}s`;
+        stage.textContent = t.trkRec;
+        eta.textContent = t.etaSec(Math.min(rem, 6));
       } else if (inRecent) {
         box.classList.remove("on-air");
-        stage.textContent = "③ 画面即将切入，记得开声音！";
-        eta.textContent = "约 2~3s";
+        stage.textContent = t.trkSoon;
+        eta.textContent = t.etaSec("2~3");
       } else if (inUpcoming) {
         box.classList.remove("on-air");
-        stage.textContent = "① 已插队，等待主播念完当前句";
-        eta.textContent = `约 ${rem}s`;
+        stage.textContent = t.trkWait;
+        eta.textContent = t.etaSec(rem);
       } else {
         box.classList.remove("on-air");
-        stage.textContent = "③ 马上轮到你的台词…";
-        eta.textContent = `约 ${Math.min(rem, 4)}s`;
+        stage.textContent = t.trkNext;
+        eta.textContent = t.etaSec(Math.min(rem, 4));
       }
     }
 
     function renderFeed(d) {
+      const t = T();
       const el = document.getElementById("feedList");
       if (activeTab === "upcoming") {
         const cards = [];
@@ -1265,8 +1479,8 @@
           cards.push(`
             <div class="feed-card prep">
               <div class="feed-meta">
-                <span class="feed-badge">🎙️ 主播正在准备 · ${escapeHtml(p.category)}</span>
-                <span class="lang-chip">${LANG_BADGE[p.lang] || "中"}</span>
+                <span class="feed-badge">${escapeHtml(t.prepPrefix + p.category)}</span>
+                <span class="lang-chip">${LANG_BADGE[p.lang] || "🎬"}</span>
               </div>
               <div>${escapeHtml(p.line)}</div>
             </div>
@@ -1277,24 +1491,24 @@
             <div class="feed-card ${it.breaking ? "viewer" : ""}">
               <div class="feed-meta">
                 <span class="feed-badge">${it.breaking ? "⚡ " : ""}${escapeHtml(it.category)}</span>
-                <span class="lang-chip">${LANG_BADGE[it.lang] || "中"}</span>
+                <span class="lang-chip">${LANG_BADGE[it.lang] || "🎬"}</span>
               </div>
               <div>${escapeHtml(it.line)}</div>
             </div>
           `);
         }
-        el.innerHTML = cards.join("") || `<div class="feed-card">正在更新下一时段节目单…</div>`;
+        el.innerHTML = cards.join("") || `<div class="feed-card">${escapeHtml(t.emptyUp)}</div>`;
       } else {
         const list = (d.recent || []).slice(0, 10);
         el.innerHTML = list.map((it) => `
           <div class="feed-card ${it.breaking ? "viewer" : ""}">
             <div class="feed-meta">
               <span class="feed-badge">${it.breaking ? "⚡ " : ""}${escapeHtml(it.category)} · ${escapeHtml(it.ts)}</span>
-              <span class="lang-chip">${LANG_BADGE[it.lang] || "中"}</span>
+              <span class="lang-chip">${LANG_BADGE[it.lang] || "🎬"}</span>
             </div>
             <div>${escapeHtml(it.line)}</div>
           </div>
-        `).join("") || `<div class="feed-card">开播后将在这里展示已播报的精彩内容。</div>`;
+        `).join("") || `<div class="feed-card">${escapeHtml(t.emptyRec)}</div>`;
       }
     }
 
@@ -1304,26 +1518,24 @@
         if (!r.ok) return;
         const d = await r.json();
         lastStatus = d;
+        const t = T();
 
         document.getElementById("viewerCount").textContent = String(d.viewers || 1);
         document.getElementById("airedCount").textContent = String(d.total_aired || 0);
-        document.getElementById("channelBadge").textContent = MODE_NAMES[d.mode] || "三语轮播";
+        document.getElementById("channelBadge").textContent = t.modes[d.mode] || t.modes.all;
 
         for (const btn of document.querySelectorAll("[data-mode]")) {
           btn.classList.toggle("active", btn.dataset.mode === d.mode);
-        }
-        for (const btn of document.querySelectorAll("[data-anchor]")) {
-          btn.classList.toggle("active", btn.dataset.anchor === (d.anchor || "burgundy"));
         }
 
         if (d.live) {
           attachStream();
         } else {
-          document.getElementById("bootTitle").textContent = "主播正在进入演播室…";
+          document.getElementById("bootTitle").textContent = t.bootEnter;
           document.getElementById("bootSub").textContent =
             d.ready_clips > 0
-              ? `开场节目已准备 ${d.ready_clips}/2，马上自动开播`
-              : "正在加载最新一轮节目单，请稍候片刻";
+              ? t.bootReady(d.ready_clips)
+              : t.bootLoading;
         }
 
         if (d.on_air) {
@@ -1340,10 +1552,11 @@
         }
 
         updateTracker(d);
-        renderFeed(d);
+        renderFeed(lastStatus);
       } catch {}
     }
 
+    applyUILang(uiLang);
     pollStatus();
     setInterval(pollStatus, 1800);
   </script>

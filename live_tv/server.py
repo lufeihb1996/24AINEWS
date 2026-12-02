@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""FastAPI Live 24/7 AI TV Control Plane + HLS Stream Server (Consumer Showcase Edition)."""
+"""FastAPI Live 24/7 AI Anything-Cinema Control Plane + 720p HD HLS Stream Server."""
 from __future__ import annotations
 
 import os
@@ -14,15 +14,20 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 from hls_streamer import HLSStreamer
-from qc_gate import QCGate
 from render_worker import RenderWorker
 from script_service import ScriptService
 
+PROJ_DIR = Path(__file__).resolve().parents[1]
 BASE_DIR = Path(os.getenv("PI_H3_LIVE_DIR", "/content/pi_h3_live"))
 WEB_DIR = Path(__file__).resolve().parent / "web"
 HLS_DIR = BASE_DIR / "hls"
-ANCHOR_PATH = Path(os.getenv("PI_H3_ANCHOR", str(BASE_DIR / "anchor_neutral.png")))
-DEFAULT_MODE = os.getenv("PI_H3_MODE", "zh")
+_default_poster = (
+    BASE_DIR / "cinema_poster.png"
+    if (BASE_DIR / "cinema_poster.png").is_file()
+    else PROJ_DIR / "assets" / "cinema_poster.png"
+)
+ANCHOR_PATH = Path(os.getenv("PI_H3_ANCHOR", str(_default_poster)))
+DEFAULT_MODE = os.getenv("PI_H3_MODE", "all")
 
 script_svc = ScriptService(mode=DEFAULT_MODE)
 streamer = HLSStreamer(
@@ -32,12 +37,10 @@ streamer = HLSStreamer(
     window_size=14,
     max_ready_buffer=8,
 )
-qc_gate = QCGate(zh_cer_limit=0.25, en_wer_limit=0.18, cpu_threads=12)
 worker = RenderWorker(
     anchor_path=ANCHOR_PATH,
     script_svc=script_svc,
     streamer=streamer,
-    qc_gate=qc_gate,
     num_steps=2,
     enable_aot=True,
 )
@@ -67,7 +70,7 @@ async def lifespan(_app: FastAPI):
     streamer.stop()
 
 
-app = FastAPI(title="24/7 AI Live TV Studio", lifespan=lifespan)
+app = FastAPI(title="24/7 Live AI Anything-Cinema", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -79,7 +82,8 @@ app.add_middleware(
 class InjectRequest(BaseModel):
     text: str
     lang: str = "auto"
-    category: str = "观众点播"
+    category: str = "🎬 观众导演"
+    style: str = "cinema"
 
 
 class ModeRequest(BaseModel):
@@ -197,13 +201,15 @@ def api_inject(req: InjectRequest, request: Request):
 
     text = (req.text or "").strip()
     if not text:
-        raise HTTPException(status_code=400, detail="请先输入想让主播念的台词")
-    if len(text) > 140:
-        raise HTTPException(status_code=400, detail="单次点播请控制在 140 字以内，效果更自然")
+        raise HTTPException(status_code=400, detail="请先写下你想看的画面或剧情")
+    if len(text) > 160:
+        raise HTTPException(status_code=400, detail="单次点播请控制在 160 字以内，成片更惊艳")
 
-    items = script_svc.inject_breaking(text, lang=req.lang, category=req.category or "观众点播")
+    items = script_svc.inject_breaking(
+        text, lang=req.lang, category=req.category or "🎬 观众导演", style=req.style or "cinema"
+    )
     if not items:
-        raise HTTPException(status_code=400, detail="请输入完整的中文、英文或日文句子")
+        raise HTTPException(status_code=400, detail="请输入你想生成的画面描述")
 
     ahead_breaking = max(0, script_svc.breaking_count() - len(items))
     # Fast-path: ~2s current GPU clip + 4.0s render + 0.25s encode + ~3.5s 2.58s-chunk live edge = ~9-10s!

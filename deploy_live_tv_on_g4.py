@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Upload live_tv/ studio + anchor to active Colab G4, install zhconv & cloudflared,
-start the permanent 24/7 AI TV server + Cloudflare Quick Tunnel, and wait until HLS goes LIVE."""
+"""Upload live_tv/ 24/7 AI Anything-Cinema + poster to active Colab G4 in safe chunks,
+start the permanent 720p HD T2VA cinema server + Cloudflare Quick Tunnel, and wait until HLS goes LIVE."""
 from __future__ import annotations
 
 import base64
 import json
 import re
-import sys
+import tarfile
 import threading
 import time
+from io import BytesIO
 from pathlib import Path
 
 from colab_cli.common import state
@@ -16,7 +17,7 @@ from colab_cli.runtime import ColabRuntime
 
 PROJ_DIR = Path(__file__).resolve().parent
 LIVE_DIR = PROJ_DIR / "live_tv"
-ANCHOR_PNG = PROJ_DIR / "assets" / "anchor_neutral.png"
+POSTER_PNG = PROJ_DIR / "assets" / "cinema_poster.png"
 
 
 def exec_capture(rt: ColabRuntime, code: str, *, timeout: int = 120) -> tuple[str, str]:
@@ -28,12 +29,26 @@ def exec_capture(rt: ColabRuntime, code: str, *, timeout: int = 120) -> tuple[st
             txt = msg.get("text", "")
             (err_parts if msg.get("name") == "stderr" else out_parts).append(txt)
         elif ot == "error":
-            err_parts.append(f"{msg.get('ename')}: {msg.get('evalue')}\n" + "\n".join((msg.get("traceback") or [])[-8:]))
+            err_parts.append(
+                f"{msg.get('ename')}: {msg.get('evalue')}\n" + "\n".join((msg.get("traceback") or [])[-8:])
+            )
         elif ot in ("execute_result", "display_data"):
             txt = (msg.get("data") or {}).get("text/plain")
             if txt:
                 out_parts.append(txt + "\n")
     return "".join(out_parts), "".join(err_parts)
+
+
+def build_bundle_b64() -> str:
+    buf = BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for py_file in sorted(LIVE_DIR.glob("*.py")):
+            tf.add(py_file, arcname=py_file.name)
+        html_file = LIVE_DIR / "web" / "index.html"
+        tf.add(html_file, arcname="web/index.html")
+        if POSTER_PNG.is_file():
+            tf.add(POSTER_PNG, arcname="cinema_poster.png")
+    return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def main() -> None:
@@ -42,7 +57,7 @@ def main() -> None:
         raise RuntimeError("No active Colab GPU instance found.")
     target = next((a for a in assignments if a.accelerator.value == "G4"), assignments[0])
     ep = target.endpoint
-    print(f"Deploying 24/7 Live AI TV to {ep} ({target.accelerator.value})...", flush=True)
+    print(f"Deploying 24/7 Live AI Anything-Cinema to {ep} ({target.accelerator.value})...", flush=True)
 
     stop_ka = threading.Event()
 
@@ -55,44 +70,46 @@ def main() -> None:
 
     threading.Thread(target=_ka, daemon=True).start()
 
-    files_b64: dict[str, str] = {}
-    for rel in ("script_service.py", "qc_gate.py", "hls_streamer.py", "render_worker.py", "server.py", "web/index.html"):
-        files_b64[rel] = base64.b64encode((LIVE_DIR / rel).read_bytes()).decode("ascii")
-    for aname in ("anchor_neutral.png", "anchor_burgundy.png", "anchor_ivory.png"):
-        ap = PROJ_DIR / "assets" / aname
-        if ap.is_file():
-            files_b64[aname] = base64.b64encode(ap.read_bytes()).decode("ascii")
+    bundle_b64 = build_bundle_b64()
+    chunk_size = 220_000
+    chunks = [bundle_b64[i : i + chunk_size] for i in range(0, len(bundle_b64), chunk_size)]
 
     rt = ColabRuntime(target.runtime_proxy_info.url, target.runtime_proxy_info.token)
     try:
-        # 1. Upload all live_tv files + anchor
-        payload_json = json.dumps(files_b64)
-        up_code = f"""
-import base64, json
+        # 1. Upload tar.gz bundle in safe 220KB WebSocket chunks & extract cleanly
+        exec_capture(rt, "from pathlib import Path; Path('/tmp/cinema_bundle.b64').write_text('')", timeout=30)
+        for idx, ch in enumerate(chunks):
+            code_c = (
+                "with open('/tmp/cinema_bundle.b64', 'a', encoding='ascii') as fp:\n"
+                f"    fp.write({ch!r})\n"
+                f"print('CHUNK_OK_{idx + 1}_{len(chunks)}')\n"
+            )
+            oc, ec = exec_capture(rt, code_c, timeout=45)
+            if f"CHUNK_OK_{idx + 1}_" not in oc:
+                raise RuntimeError(f"Chunk upload failed at {idx + 1}: {ec}")
+
+        unpack_code = """
+import base64, tarfile
+from io import BytesIO
 from pathlib import Path
 base = Path('/content/pi_h3_live')
 base.mkdir(parents=True, exist_ok=True)
-data = json.loads({payload_json!r})
-for rel, b64 in data.items():
-    dst = base / rel
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_bytes(base64.b64decode(b64))
-print('UPLOADED_FILES:', len(data), flush=True)
+raw = base64.b64decode(Path('/tmp/cinema_bundle.b64').read_text(encoding='ascii'))
+with tarfile.open(fileobj=BytesIO(raw), mode='r:gz') as tf:
+    names = tf.getnames()
+    tf.extractall(base)
+print('EXTRACTED_FILES:', names, flush=True)
 """
-        o, e = exec_capture(rt, up_code, timeout=90)
+        o, e = exec_capture(rt, unpack_code, timeout=60)
         print(o.strip(), flush=True)
-        if "UPLOADED_FILES:" not in o:
-            raise RuntimeError(f"Upload failed: {e}")
+        if "EXTRACTED_FILES:" not in o:
+            raise RuntimeError(f"Extraction failed: {e}")
 
-        # 2. Install zhconv + cloudflared, stop any prior server, launch uvicorn + cloudflared
+        # 2. Ensure cloudflared, restart uvicorn cleanly, reuse existing cloudflared tunnel if alive
         launch_code = r"""
 import os, re, shutil, subprocess, sys, time, urllib.request
 from pathlib import Path
 
-# Install zhconv (tiny pure-Python Traditional->Simplified normalizer)
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check", "zhconv"], check=False)
-
-# Ensure cloudflared binary
 cf_bin = shutil.which("cloudflared") or "/usr/local/bin/cloudflared"
 if not Path(cf_bin).exists():
     print("Downloading cloudflared...", flush=True)
@@ -103,7 +120,6 @@ if not Path(cf_bin).exists():
     os.chmod(cf_bin, 0o755)
 print("CLOUDFLARED:", cf_bin, flush=True)
 
-# Kill any previous live_tv server, but REUSE existing cloudflared tunnel if alive so public URL stays unchanged!
 subprocess.run("pkill -f 'uvicorn server:app' || true", shell=True)
 time.sleep(1.5)
 
@@ -111,8 +127,8 @@ base = Path("/content/pi_h3_live")
 env = os.environ.copy()
 env["PYTHONUNBUFFERED"] = "1"
 env["PI_H3_LIVE_DIR"] = str(base)
-env["PI_H3_ANCHOR"] = str(base / "anchor_neutral.png")
-env["PI_H3_MODE"] = "trilingual"
+env["PI_H3_ANCHOR"] = str(base / "cinema_poster.png")
+env["PI_H3_MODE"] = "all"
 
 with open(base / "server.log", "w", encoding="utf-8") as fp:
     p_srv = subprocess.Popen(
@@ -124,7 +140,12 @@ with open(base / "server.log", "w", encoding="utf-8") as fp:
         start_new_session=True,
     )
 
-cf_alive = subprocess.run("pgrep -f 'cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8765'", shell=True, capture_output=True, text=True)
+cf_alive = subprocess.run(
+    "pgrep -f 'cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8765'",
+    shell=True,
+    capture_output=True,
+    text=True,
+)
 if cf_alive.returncode == 0 and cf_alive.stdout.strip():
     cf_pid = int(cf_alive.stdout.strip().splitlines()[0])
     print(f"REUSING EXISTING CLOUDFLARED PID={cf_pid}", flush=True)
@@ -141,15 +162,16 @@ else:
 
 print(f"SERVER_PID={p_srv.pid} CF_PID={cf_pid}", flush=True)
 
-# Wait up to 25s for trycloudflare URL
 cf_url = ""
 for _ in range(25):
     time.sleep(1.0)
-    txt = (base / "tunnel.log").read_text(encoding="utf-8", errors="ignore")
-    m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", txt)
-    if m:
-        cf_url = m.group(0)
-        break
+    tlog = base / "tunnel.log"
+    if tlog.exists():
+        txt = tlog.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", txt)
+        if m:
+            cf_url = m.group(0)
+            break
 print("TUNNEL_URL:", cf_url or "PENDING", flush=True)
 """
         o2, e2 = exec_capture(rt, launch_code, timeout=120)
@@ -157,7 +179,7 @@ print("TUNNEL_URL:", cf_url or "PENDING", flush=True)
         if "SERVER_PID=" not in o2:
             raise RuntimeError(f"Launch failed: {e2}")
 
-        # 3. Poll /api/status on localhost:8765 until LIVE (initial 3 clips rendered & live.m3u8 active!)
+        # 3. Poll /api/status on localhost:8765 until LIVE (initial cinema shots rendered & live.m3u8 active!)
         t0 = time.time()
         last_phase = ""
         while True:
@@ -189,15 +211,14 @@ except Exception as exc:
                 st = json.loads(m.group(1))
                 line = (
                     f"[{time.time()-t0:5.1f}s] phase={st['phase']} mode={st['mode']} live={st['live']} "
-                    f"buf={st['buf']} aired={st['aired']} | {st['on_air'][:30]}"
+                    f"buf={st['buf']} aired={st['aired']} | {st['on_air'][:36]}"
                 )
                 if line != last_phase:
                     print(line, flush=True)
                     last_phase = line
                 if st["phase"] == "error":
-                    raise RuntimeError("Remote TV worker entered error phase")
-                if st["live"] and st["aired"] >= 2:
-                    # Also verify live.m3u8 content
+                    raise RuntimeError("Remote cinema worker entered error phase")
+                if st["phase"] == "live" and st["aired"] >= 1:
                     verify_code = r"""
 import urllib.request
 with urllib.request.urlopen("http://127.0.0.1:8765/hls/live.m3u8", timeout=8) as r:
@@ -206,12 +227,12 @@ with urllib.request.urlopen("http://127.0.0.1:8765/hls/live.m3u8", timeout=8) as
 """
                     ov, _ = exec_capture(rt, verify_code, timeout=30)
                     print(ov.strip(), flush=True)
-                    print("LIVE_TV_READY!", flush=True)
+                    print("LIVE_CINEMA_READY!", flush=True)
                     break
             else:
                 print(oc.strip(), flush=True)
             if time.time() - t0 > 480:
-                raise RuntimeError("Timed out waiting for Live TV to reach LIVE state")
+                raise RuntimeError("Timed out waiting for Live AI Cinema to reach LIVE state")
     finally:
         stop_ka.set()
         try:

@@ -18,8 +18,8 @@ from typing import Optional
 
 import numpy as np
 
-RENDER_WIDTH = 832
-RENDER_HEIGHT = 480
+RENDER_WIDTH = 960
+RENDER_HEIGHT = 544
 WIDTH = 1280
 HEIGHT = 720
 FPS = 24
@@ -184,13 +184,12 @@ class HLSStreamer:
         if self.use_nvenc:
             return [
                 "-c:v", "h264_nvenc", "-profile:v", "high", "-level", "4.1",
-                "-preset", "p5", "-rc", "vbr", "-cq", "17",
-                "-b:v", "5500k", "-maxrate", "7500k", "-bufsize", "12000k", "-bf", "0",
+                "-preset", "p5", "-rc", "vbr", "-cq", "19",
+                "-b:v", "3500k", "-maxrate", "4500k", "-bufsize", "9000k", "-bf", "0",
             ]
-        # High@L4.1 720p HD without -tune zerolatency so mbtree lookahead preserves skin pores & hair strands
         return [
             "-c:v", "libx264", "-profile:v", "high", "-level", "4.1",
-            "-preset", "faster", "-crf", "17", "-maxrate", "6500k", "-bufsize", "12000k",
+            "-preset", "faster", "-crf", "18", "-maxrate", "4200k", "-bufsize", "8400k",
             "-bf", "0",
         ]
 
@@ -291,7 +290,7 @@ class HLSStreamer:
             *self._vcodec_args(),
             "-g", "62", "-keyint_min", "62", "-sc_threshold", "0",
             "-pix_fmt", "yuv420p", "-r", str(FPS),
-            "-c:a", "aac", "-b:a", "128k", "-ar", str(AUDIO_SR), "-ac", "2",
+            "-c:a", "aac", "-b:a", "160k", "-ar", str(AUDIO_SR), "-ac", "2",
             "-t", f"{CLIP_DURATION:.6f}",
             str(stage_mp4),
         ]
@@ -300,8 +299,8 @@ class HLSStreamer:
             stage_id=stage_id,
             mp4_path=stage_mp4,
             lang="zh",
-            line="欢迎来到二十四小时互动演播厅，精彩内容马上继续。",
-            category="演播室",
+            line="🎬 AI 万物实时影院正在预热下一幕大片，输入任何脑洞画面马上开演！",
+            category="🎬 放映厅",
             breaking=False,
             is_slate=True,
         )

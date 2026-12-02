@@ -8,5 +8,7 @@ venv/
 hls/
 _staging/
 outputs/*.mp4
+live_tv/lora_loader.py
+tests/test_lora_loader.py
 .DS_Store
 Thumbs.db
