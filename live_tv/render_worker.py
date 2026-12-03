@@ -159,6 +159,7 @@ class RenderWorker:
                     render_s=round(render_s, 3),
                     error_rate=0.0,
                     asr_text="",
+                    source=item.source,
                 )
                 tag = "VIEWER-DIRECTED" if item.breaking else "CINEMA"
                 print(

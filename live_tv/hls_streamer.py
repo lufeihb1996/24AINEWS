@@ -74,6 +74,7 @@ class StagedClip:
     line: str
     category: str
     breaking: bool
+    source: str = "cinema_reel"
     is_slate: bool = False
     render_s: float = 0.0
     error_rate: float = 0.0
@@ -140,6 +141,7 @@ class HLSStreamer:
         # Start PTS at 1.0s so -0.032s AAC priming never forces a +0.032s clamp shift on clip 0!
         self._pts_cursor = 1.0
         self._prev_tail_audio: Optional[np.ndarray] = None
+        self._last_viewer_clip_cache: Optional[tuple[bytes, str, str, str]] = None
         self._started_playout = False
         self._immediate_playout = False
         self._stop_event = threading.Event()
@@ -205,6 +207,7 @@ class HLSStreamer:
         render_s: float,
         error_rate: float,
         asr_text: str,
+        source: str = "cinema_reel",
     ) -> StagedClip:
         audio = normalize_stereo_audio(audio_f32)
         target_samples = int(round(CLIP_DURATION * AUDIO_SR))
@@ -263,12 +266,18 @@ class HLSStreamer:
             line=line,
             category=category,
             breaking=breaking,
+            source=source,
             is_slate=False,
             render_s=render_s,
             error_rate=error_rate,
             asr_text=asr_text,
         )
         with self._lock:
+            if source in ("viewer", "viewer_loop") and stage_mp4.is_file():
+                try:
+                    self._last_viewer_clip_cache = (stage_mp4.read_bytes(), lang, line, category)
+                except Exception:
+                    pass
             if breaking:
                 # TRUE INDEX-0 PREEMPTION: next playout tick publishes viewer shoutout immediately!
                 self._ready.appendleft(clip)
@@ -276,11 +285,39 @@ class HLSStreamer:
                 self._ready.append(clip)
         return clip
 
+    def purge_for_viewer_prompt(self) -> None:
+        """Immediately purge built-in curated clips and trim stale ready buffer so latest-5 reverse loop airs right away!"""
+        with self._lock:
+            kept: deque[StagedClip] = deque()
+            for c in self._ready:
+                if c.source in ("viewer", "viewer_loop") and len(kept) < 1:
+                    kept.append(c)
+                else:
+                    try:
+                        c.mp4_path.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+            self._ready = kept
+
     def _stage_slate_mp4(self) -> StagedClip:
         with self._lock:
             stage_id = self._next_stage_id
             self._next_stage_id += 1
+            cached_viewer = self._last_viewer_clip_cache
         stage_mp4 = self.stage_dir / f"slate_{stage_id:06d}.mp4"
+        if cached_viewer is not None:
+            mp4_bytes, v_lang, v_line, v_cat = cached_viewer
+            stage_mp4.write_bytes(mp4_bytes)
+            return StagedClip(
+                stage_id=stage_id,
+                mp4_path=stage_mp4,
+                lang=v_lang,
+                line=v_line,
+                category=v_cat,
+                breaking=False,
+                source="viewer_loop",
+                is_slate=False,
+            )
         cmd = [
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-loop", "1", "-framerate", str(FPS), "-t", f"{CLIP_DURATION:.6f}", "-i", str(self.anchor_path),

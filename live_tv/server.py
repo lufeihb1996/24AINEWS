@@ -35,7 +35,7 @@ streamer = HLSStreamer(
     anchor_path=ANCHOR_PATH,
     startup_buffer_clips=2,
     window_size=14,
-    max_ready_buffer=8,
+    max_ready_buffer=5,
 )
 worker = RenderWorker(
     anchor_path=ANCHOR_PATH,
@@ -210,6 +210,10 @@ def api_inject(req: InjectRequest, request: Request):
     )
     if not items:
         raise HTTPException(status_code=400, detail="请输入你想生成的画面描述")
+
+    # Immediately discard pre-encoded & buffered built-in curated scenes so the latest-5 reverse loop takes over now!
+    worker.clear_pre_encoded()
+    streamer.purge_for_viewer_prompt()
 
     ahead_breaking = max(0, script_svc.breaking_count() - len(items))
     # Fast-path: ~2s current GPU clip + 4.0s render + 0.25s encode + ~3.5s 2.58s-chunk live edge = ~9-10s!

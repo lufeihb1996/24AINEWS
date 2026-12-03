@@ -261,6 +261,8 @@ class ScriptService:
         self.mode: str = self._normalize_mode(mode)
         self._breaking: deque[BroadcastItem] = deque()
         self._normal: deque[BroadcastItem] = deque()
+        # Stores up to the 5 most recently submitted viewer prompts in reverse chronological order (newest first!)
+        self._recent_viewer: deque[dict[str, str]] = deque(maxlen=5)
         self._cursor: int = 0
         self.ticker_headlines: list[str] = []
         self._seed_initial()
@@ -273,9 +275,12 @@ class ScriptService:
         return "all"
 
     def _pool_for_mode(self) -> list[dict[str, str]]:
+        # Once any viewer prompt has been submitted, loop ONLY the latest 5 viewer prompts in reverse order!
+        if self._recent_viewer:
+            return list(self._recent_viewer)
         if self.mode in CURATED_SCENES:
             return CURATED_SCENES[self.mode]
-        # Interleave cute, scifi, cinema for maximal variety!
+        # Interleave cute, scifi, cinema on cold start before first viewer prompt
         out: list[dict[str, str]] = []
         max_len = max(len(v) for v in CURATED_SCENES.values())
         for i in range(max_len):
@@ -284,6 +289,10 @@ class ScriptService:
                 if i < len(bank):
                     out.append(bank[i])
         return out
+
+    def recent_viewer_prompts(self) -> list[dict[str, str]]:
+        with self._lock:
+            return list(self._recent_viewer)
 
     def _seed_initial(self) -> None:
         self._refill_from_curated(count=8)
@@ -333,6 +342,27 @@ class ScriptService:
         with self._lock:
             for it in items:
                 self._breaking.append(it)
+                # Insert at index 0 (newest first); deduplicate if identical prompt was already in recent 5
+                existing = [p for p in self._recent_viewer if p["prompt"] != it.h3_prompt]
+                self._recent_viewer.clear()
+                self._recent_viewer.append(
+                    {
+                        "category": f"🔁 最近点播 · {it.category}",
+                        "lang": it.lang,
+                        "title": it.line,
+                        "prompt": it.h3_prompt,
+                        "style": it.style,
+                    }
+                )
+                for prev in existing:
+                    if len(self._recent_viewer) < 5:
+                        self._recent_viewer.append(prev)
+
+            # Wipe all old normal queue items and refill strictly from the reverse-ordered last-5 viewer prompts!
+            self._normal.clear()
+            # Since index 0 (newest) is already in _breaking to air immediately, start normal loop at index 1!
+            self._cursor = 1 if len(self._recent_viewer) > 1 else 0
+            self._refill_from_curated(count=5)
             self._rebuild_ticker()
         return items
 
@@ -392,6 +422,7 @@ class ScriptService:
 
     def _refill_from_curated(self, count: int = 6) -> None:
         pool = self._pool_for_mode()
+        is_viewer_loop = len(self._recent_viewer) > 0
         for _ in range(count):
             sc = pool[self._cursor % len(pool)]
             self._cursor += 1
@@ -402,9 +433,9 @@ class ScriptService:
                     line=sc["title"],
                     category=sc["category"],
                     breaking=False,
-                    style="cinema",
+                    style=sc.get("style", "cinema"),
                     h3_prompt=sc["prompt"],
-                    source="cinema_reel",
+                    source="viewer_loop" if is_viewer_loop else "cinema_reel",
                 )
             )
 
