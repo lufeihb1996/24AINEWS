@@ -225,7 +225,7 @@ time.sleep(1.5)
 
 base = Path("/content/pi_h3_live")
 named_cf = subprocess.run(
-    "pgrep -f 'cloudflared.*--token'", shell=True, capture_output=True, text=True
+    "pgrep -f '[c]loudflared.*--token'", shell=True, capture_output=True, text=True
 )
 use_named = (named_cf.returncode == 0 and bool(named_cf.stdout.strip())) or bool(cf_tok)
 port = os.getenv("PI_H3_PORT", "8188" if use_named else "8765")

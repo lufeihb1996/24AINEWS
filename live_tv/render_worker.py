@@ -311,16 +311,7 @@ class RenderWorker:
         self.vram_used_gib = torch.cuda.memory_allocated() / 1024**3
 
         def _direct_screenplay(it: BroadcastItem) -> str:
-            if it.h3_prompt:
-                return it.h3_prompt
-            try:
-                import importlib
-                import director_rules
-                importlib.reload(director_rules)
-                return director_rules.direct_viewer_t2va(it.line, style=it.style)
-            except Exception as exc:
-                print(f"[AI Director] fallback ({exc})", flush=True)
-                return build_fallback_t2va_prompt(it.line, it.lang, it.style)
+            return (it.h3_prompt or it.line or "").strip()
 
         def _encode_one(it: BroadcastItem) -> dict:
             t_e0 = time.perf_counter()

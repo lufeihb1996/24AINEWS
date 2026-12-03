@@ -844,10 +844,10 @@
           <input class="input" id="nickInput" type="text" maxlength="12" placeholder="导演署名（选填，会展示在荧幕下方）" />
         </div>
 
-        <textarea class="textarea" id="lineInput" maxlength="160" placeholder="随便写任何画面！例如：一只穿宇航服的胖橘猫在月球吃红油火锅，辣得吐舌头喊：“这锅底太够劲了！”"></textarea>
+        <textarea class="textarea" id="lineInput" maxlength="2000" placeholder="原样直通输入（不经过任何翻译或模板改写）！可直接写中/日/英提示词或完整 H3 格式提示词…"></textarea>
 
         <div class="submit-row">
-          <span class="char-count"><span id="charCount">0</span> / 160</span>
+          <span class="char-count"><span id="charCount">0</span> / 2000</span>
           <button class="btn btn-primary" id="btnSend" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             <span id="uiBtnSendText">立即开拍并插播</span>
@@ -958,12 +958,12 @@
         fullBtn: "全屏",
         modeBtns: { all: "🎬 万物精选", cute: "🐾 萌宠整活", scifi: "🚀 科幻高燃", cinema: "🌆 电影大片" },
         modes: { all: "🎬 万物精选", cute: "🐾 萌宠整活", scifi: "🚀 科幻高燃", cinema: "🌆 电影大片" },
-        reqTitle: "🎥 你写脑洞，电视当场拍出来",
-        reqSub: "支持中 / 日 / 英任意画面与引号台词，AI 自动配好逼真环境音效并插队放映",
+        reqTitle: "🎥 原样提示词直通开拍",
+        reqSub: "100% 原样直传 MiniMax-H3（零翻译、零模板改写），支持自由文本或完整 H3 多段提示词",
         speedBadge: "⚡ 约 9 秒成片上屏",
         vibes: ["🎬 电影实拍", "🎌 日本动漫", "😂 沙雕整活", "🌌 科幻奇幻"],
-        nickPh: "导演署名（选填，会展示在荧幕下方）",
-        linePh: "随便写任何画面！例如：一只穿宇航服的胖橘猫在月球吃红油火锅，辣得吐舌头喊：“这锅底太够劲了！”",
+        nickPh: "导演署名（选填，仅展示在荧幕下方标签）",
+        linePh: "输入什么就原样生成什么（上限 2000 字，支持换行与 <d>[Mandarin] ...</d> 原生语法）…",
         sendBtn: "立即开拍并插播",
         startersLabel: "🔥 点一下直接开拍（自带逼真音效与对白）",
         feedTitle: "🎞️ 放映排片单",

@@ -246,21 +246,9 @@ def _clean_text(raw: str) -> str:
 
 
 def build_fallback_t2va_prompt(user_text: str, lang: Lang, style: str = "cinema") -> str:
-    """Deterministic safety-net T2VA prompt if LLM rewrite is skipped or malformed."""
-    style_desc = STYLE_HINTS.get(style, STYLE_HINTS["cinema"])
-    # Check if user included quoted speech ("...", “...”, 「...」, ：...)
-    m = re.search(r'[“"「『]([^”"」』]{1,50})[”"」』]', user_text)
-    tag = {"zh": "Mandarin", "ja": "Japanese", "en": "English"}[lang]
-    speech_part = ""
-    if m:
-        spoken = m.group(1).strip()
-        speech_part = f" The main character with an expressive clear voice (S1) says: <d>[{tag}] {spoken}</d>"
-    return (
-        f"integrated_multimodal_description: [Shot 1] {style_desc}, dynamic medium shot, eye-level angle, "
-        f"the camera slides forward 20 cm smoothly; vivid scene depicting: {user_text}.{speech_part}\n\n"
-        "overall_soundscape: Realistic rich environmental Foley sound effects and natural stereo ambience matching the scene.\n\n"
-        "non_diegetic_music: Subtle atmospheric cinematic score."
-    )
+    """1:1 raw prompt pass-through — no translation or template wrapping."""
+    _ = (lang, style)
+    return (user_text or "").strip()
 
 
 class ScriptService:
@@ -317,31 +305,28 @@ class ScriptService:
         category: str = "🎬 观众导演",
         style: str = "cinema",
     ) -> list[BroadcastItem]:
-        cleaned = _clean_text(text)
-        if not cleaned:
+        raw_full = (text or "").strip()
+        if not raw_full:
             return []
-        use_lang: Lang = lang if lang in ("zh", "en", "ja") else detect_lang(cleaned)
+        use_lang: Lang = lang if lang in ("zh", "en", "ja") else detect_lang(raw_full)
         cat_clean = _clean_text(category)[:26] or "🎬 观众导演"
         use_style = style if style in STYLE_HINTS else "cinema"
 
         # Allow multi-shot ONLY if user explicitly wrote '||' separator (up to 2 shots max for fairness)
-        raw_shots = [s.strip() for s in cleaned.split("||") if s.strip()][:2] or [cleaned]
+        raw_shots = [s.strip() for s in raw_full.split("||") if s.strip()][:2] or [raw_full]
         items: list[BroadcastItem] = []
         for shot_txt in raw_shots:
-            try:
-                from director_rules import direct_viewer_t2va
-                built_prompt = direct_viewer_t2va(shot_txt[:150], style=use_style)
-            except Exception:
-                built_prompt = build_fallback_t2va_prompt(shot_txt[:150], use_lang, use_style)
+            # Pass 100% raw prompt (including newlines & <d>...</d> tags) straight to H3!
+            display_line = re.sub(r"\s+", " ", shot_txt).strip()[:140]
             items.append(
                 BroadcastItem(
                     item_id=uuid.uuid4().hex[:10],
                     lang=use_lang,
-                    line=shot_txt[:150],
+                    line=display_line,
                     category=cat_clean,
                     breaking=True,
                     style=use_style,
-                    h3_prompt=built_prompt,
+                    h3_prompt=shot_txt,
                     source="viewer",
                 )
             )

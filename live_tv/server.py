@@ -201,9 +201,9 @@ def api_inject(req: InjectRequest, request: Request):
 
     text = (req.text or "").strip()
     if not text:
-        raise HTTPException(status_code=400, detail="请先写下你想看的画面或剧情")
-    if len(text) > 160:
-        raise HTTPException(status_code=400, detail="单次点播请控制在 160 字以内，成片更惊艳")
+        raise HTTPException(status_code=400, detail="请先写下你想看的画面或提示词")
+    if len(text) > 2000:
+        raise HTTPException(status_code=400, detail="单次提示词请控制在 2000 字以内")
 
     items = script_svc.inject_breaking(
         text, lang=req.lang, category=req.category or "🎬 观众导演", style=req.style or "cinema"
